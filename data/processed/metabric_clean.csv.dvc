@@ -1,0 +1,5 @@
+outs:
+- md5: 1afbb0a9c26efadd177f98efff74a40e
+  size: 8186230
+  hash: md5
+  path: metabric_clean.csv
