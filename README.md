@@ -30,19 +30,29 @@ References:
 
 ## Project structure
 
+Cookiecutter-style layout: every path and setting lives in `configs/config.yaml`, and `src/` is a Python package whose scripts run from the command line or can be imported by the API.
+
 ```
 metabric-ml1-project/
+|-- .github/
+|   |-- workflows/ci.yml      # GitHub Actions: ruff + pytest on every push and pull request
+|   |-- backlog/              # Backlog (also on the GitHub Project board)
+|-- configs/
+|   |-- config.yaml           # Single source of truth: paths, seed, split, features, models
 |-- data/
-|   |-- raw/          # Original dataset (never modified)
-|   |-- processed/    # Cleaned dataset
-|-- notebooks/
-|   |-- 01_eda.ipynb
-|   |-- 02_preprocessing.ipynb
-|   |-- 03_modeling.ipynb
-|   |-- 04_final_pipeline.ipynb   # Single end-to-end notebook (the one to grade)
-|-- report/
-|   |-- report.pdf
-|   |-- slides.pdf
+|   |-- raw/                  # Original dataset (never modified)
+|   |-- processed/            # Cleaned dataset
+|-- models/                   # Saved fitted pipelines
+|-- notebooks/                # Exploration (01-03) and the final end-to-end notebook (04)
+|-- src/
+|   |-- config.py             # Loads configs/config.yaml
+|   |-- data/                 # Ingestion & validation
+|   |-- features/             # Feature engineering & preprocessing
+|   |-- models/               # Training, evaluation, tuning, inference
+|   |-- api/                  # FastAPI serving
+|-- tests/                    # Pytest suite (one file per module)
+|-- report/                   # report.pdf, slides.pdf
+|-- pyproject.toml            # pytest and ruff settings
 |-- requirements.txt
 |-- README.md
 ```
@@ -65,6 +75,14 @@ source ml_project_env/bin/activate
 
 # 3. Install dependencies
 pip install -r requirements.txt
+```
+
+Check the setup and run the tests:
+
+```bash
+python -m src.config      # prints the configuration summary
+pytest                    # runs the test suite
+ruff check src tests      # lint
 ```
 
 Then open `notebooks/04_final_pipeline.ipynb` in VS Code, select the `ml_project_env` kernel, and choose **Restart Kernel and Run All**. All random seeds are set to 42.

@@ -17,3 +17,7 @@ Thumbs.db
 
 # Secrets (Kaggle API token)
 kaggle.json
+
+# Test and lint caches
+.pytest_cache/
+.ruff_cache/

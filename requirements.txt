@@ -6,3 +6,6 @@ scikit-learn
 xgboost
 lightgbm
 jupyter
+pyyaml
+pytest
+ruff

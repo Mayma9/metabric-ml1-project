@@ -1,0 +1,83 @@
+# PrognoGen - single source of truth for every path, number and setting.
+# Code in src/ reads this file through src/config.py: nothing is hard-coded.
+
+project:
+  name: prognogen
+  seed: 42                      # used for every random_state
+
+paths:                          # relative to the project root
+  raw_data: data/raw/METABRIC_RNA_Mutation.csv
+  processed_data: data/processed/metabric_clean.csv
+  models_dir: models
+
+data:
+  expected_shape: [1904, 693]   # raw file: patients x columns
+  n_clinical_columns: 31        # the first 31 columns are clinical
+  n_expression_columns: 489
+  n_mutation_columns: 173
+  mutation_suffix: _mut         # mutation columns end with this suffix
+  target:
+    source_column: death_from_cancer
+    positive_value: Died of Disease   # y = 1 for this value, 0 otherwise
+    name: target
+  drop_rows:
+    cancer_type: [Breast Sarcoma]     # a different disease (1 patient)
+  drop_columns:
+    leakage: [patient_id, overall_survival, overall_survival_months, death_from_cancer]
+    redundant: [cancer_type, er_status_measured_by_ihc, cancer_type_detailed, oncotree_code]
+
+features:
+  proliferation_genes: [aurka, ccnb1, cdk1, ccne1]
+  mutation_min_frequency: 0.05  # keep genes mutated in >= 5% of training patients
+  numerical:                    # + the 489 gene-expression columns, added in code
+    - age_at_diagnosis
+    - tumor_size
+    - lymph_nodes_examined_positive
+    - mutation_count
+    - nottingham_prognostic_index
+    - neoplasm_histologic_grade
+    - proliferation_score
+  stage: [tumor_stage]          # median imputation + missing indicator
+  ordinal:
+    cellularity: [Low, Moderate, High]
+  nominal:
+    - type_of_breast_surgery
+    - er_status
+    - her2_status
+    - pr_status
+    - inferred_menopausal_state
+    - primary_tumor_laterality
+    - pam50_+_claudin-low_subtype
+    - cohort
+    - her2_status_measured_by_snp6
+    - tumor_other_histologic_subtype
+    - integrative_cluster
+    - 3-gene_classifier_subtype
+  binary:                       # + the frequent mutation flags, added in code
+    - chemotherapy
+    - hormone_therapy
+    - radio_therapy
+    - triple_negative
+
+split:
+  test_size: 0.2
+  stratify: true
+
+cv:
+  n_splits: 5
+  shuffle: true
+
+scoring:
+  primary: roc_auc
+  others: [average_precision, recall, f1]
+
+models:                         # baseline settings (Phase 5); tuning grids come later
+  logistic_regression: {class_weight: balanced, max_iter: 5000}
+  knn: {n_neighbors: 5}
+  svm: {kernel: rbf, class_weight: balanced}
+  random_forest: {class_weight: balanced, n_jobs: -1}
+  xgboost: {eval_metric: logloss, n_jobs: -1}   # scale_pos_weight is computed from y_train
+  lightgbm: {class_weight: balanced, n_jobs: -1, verbose: -1}
+
+mlflow:
+  experiment_name: prognogen    # the tracking URI comes from the MLFLOW_TRACKING_URI variable
