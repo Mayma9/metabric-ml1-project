@@ -12,7 +12,7 @@ from src.features.build_features import (
     binarize_mutations,
     build_features,
     categories_to_str,
-    frequent_mutation_genes,
+    select_frequent_mutations,
     split_columns,
 )
 
@@ -171,7 +171,7 @@ def test_build_features_makes_mutation_columns_binary(toy_patients, cfg):
     assert set(np.unique(out[mutation].to_numpy())) <= {0, 1}
 
 
-# ---------------------------------------------------------------- frequent_mutation_genes
+# ---------------------------------------------------------------- select_frequent_mutations
 
 
 def test_a_gene_mutated_in_exactly_5_percent_is_kept(cfg):
@@ -180,16 +180,16 @@ def test_a_gene_mutated_in_exactly_5_percent_is_kept(cfg):
         "edge_mut": ["C2D"] * 5 + ["0"] * 95,      # 5%  -> kept (threshold included)
         "common_mut": ["E3F"] * 50 + ["0"] * 50,   # 50% -> kept, listed first
     })
-    assert frequent_mutation_genes(X, cfg=cfg) == ["common_mut", "edge_mut"]
+    assert select_frequent_mutations(X, cfg=cfg) == ["common_mut", "edge_mut"]
 
 
-def test_frequent_mutation_genes_accepts_flags_that_are_already_binary(cfg):
+def test_select_frequent_mutations_accepts_flags_that_are_already_binary(cfg):
     X = pd.DataFrame({"a_mut": [1] * 10 + [0] * 10, "b_mut": [0] * 20})
-    assert frequent_mutation_genes(X, cfg=cfg) == ["a_mut"]
+    assert select_frequent_mutations(X, cfg=cfg) == ["a_mut"]
 
 
-def test_frequent_mutation_genes_depends_only_on_the_rows_it_receives(cfg):
+def test_select_frequent_mutations_depends_only_on_the_rows_it_receives(cfg):
     """A gene mutated only in the second half is rare in the first half (the 'train' rows)."""
     X = pd.DataFrame({"late_mut": ["0"] * 50 + ["X1Y"] * 50})
-    assert frequent_mutation_genes(X.iloc[:50], cfg=cfg) == []
-    assert frequent_mutation_genes(X, cfg=cfg) == ["late_mut"]
+    assert select_frequent_mutations(X.iloc[:50], cfg=cfg) == []
+    assert select_frequent_mutations(X, cfg=cfg) == ["late_mut"]

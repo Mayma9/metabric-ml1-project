@@ -7,6 +7,9 @@ on the training rows only, then applied to any other rows:
     X_train_t = pre.fit_transform(X_train)     # learns, then transforms
     X_test_t = pre.transform(X_test)           # only transforms, never learns
 
+    save_preprocessor(pre, "models/preprocessor.joblib")         # after training
+    pre = load_preprocessor("models/preprocessor.joblib")        # at prediction time: no refit
+
 Five blocks, one per type of column (the column lists come from configs/config.yaml):
 
     block   columns                          imputation                    then
@@ -23,12 +26,15 @@ Output: a DataFrame with named columns such as `num__tumor_size` or `nom__er_sta
 from __future__ import annotations
 
 from collections.abc import Iterable
+from pathlib import Path
 from typing import Any
 
+import joblib
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
 from sklearn.preprocessing import OneHotEncoder, OrdinalEncoder, StandardScaler
+from sklearn.utils.validation import check_is_fitted
 
 from src.config import load_config
 
@@ -69,7 +75,7 @@ def make_preprocessor(
     """Build the (not yet fitted) preprocessor.
 
     expr_cols: the gene-expression columns (leave empty for a clinical-only model)
-    mut_keep:  the frequent mutation columns, from `frequent_mutation_genes` (training rows only)
+    mut_keep:  the frequent mutation columns, from `select_frequent_mutations` (training rows only)
     keep:      use only these input columns (a feature set); None means all of them
     """
     cfg = cfg or load_config()
@@ -118,3 +124,23 @@ def make_feature_sets(
         FEATURE_SET_B: clinical,
         FEATURE_SET_C: clinical + omics,
     }
+
+
+def save_preprocessor(preprocessor: ColumnTransformer, path: str | Path) -> Path:
+    """Save a FITTED preprocessor with joblib, so that prediction reuses it without refitting.
+
+    Saving a pipeline that was never fitted is refused (sklearn's NotFittedError): it would
+    have learned nothing, and the API would fail later with a less clear message.
+    """
+    check_is_fitted(preprocessor)
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(preprocessor, path)
+    return path
+
+
+def load_preprocessor(path: str | Path) -> ColumnTransformer:
+    """Load a preprocessor saved by `save_preprocessor`, ready for `.transform()` (no `.fit()`)."""
+    preprocessor = joblib.load(Path(path))
+    check_is_fitted(preprocessor)
+    return preprocessor

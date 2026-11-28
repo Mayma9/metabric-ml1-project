@@ -4,15 +4,18 @@ import joblib
 import numpy as np
 import pandas as pd
 import pytest
+from sklearn.exceptions import NotFittedError
 
-from src.features.build_features import frequent_mutation_genes, split_columns
+from src.features.build_features import select_frequent_mutations, split_columns
 from src.features.preprocessor import (
     FEATURE_SET_A,
     FEATURE_SET_B,
     FEATURE_SET_C,
     column_groups,
+    load_preprocessor,
     make_feature_sets,
     make_preprocessor,
+    save_preprocessor,
 )
 
 FORBIDDEN_IN_NAMES = set('[]<>{}",:')      # LightGBM refuses column names with these characters
@@ -23,7 +26,7 @@ def parts(toy_patients, toy_features, cfg):
     """(train rows, test rows, expression columns, kept mutation columns) of the toy data."""
     _, expr, mut = split_columns(toy_patients.columns, cfg)        # on the RAW column names
     train, test = toy_features.iloc[:45], toy_features.iloc[45:]
-    return train, test, expr, frequent_mutation_genes(train, mut, cfg)
+    return train, test, expr, select_frequent_mutations(train, mut, cfg)
 
 
 # ---------------------------------------------------------------- column groups
@@ -111,9 +114,32 @@ def test_the_fitted_pipeline_gives_the_same_output_after_saving_and_loading(part
     """What the API needs: save the fitted pipeline with joblib, load it later, same result."""
     train, test, expr, mut_keep = parts
     pre = make_preprocessor(cfg, expr, mut_keep).fit(train)
-    path = tmp_path / "preprocessor.joblib"
-    joblib.dump(pre, path)
-    pd.testing.assert_frame_equal(joblib.load(path).transform(test), pre.transform(test))
+    path = save_preprocessor(pre, tmp_path / "models" / "preprocessor.joblib")   # creates the folder
+    assert path.exists()
+    pd.testing.assert_frame_equal(load_preprocessor(path).transform(test), pre.transform(test))
+
+
+def test_the_loaded_pipeline_is_not_refitted_on_new_data(parts, cfg, tmp_path):
+    """No refit at prediction time: the medians learned on train stay the same."""
+    train, test, expr, mut_keep = parts
+    pre = make_preprocessor(cfg, expr, mut_keep).fit(train)
+    loaded = load_preprocessor(save_preprocessor(pre, tmp_path / "pre.joblib"))
+    loaded.transform(test)
+    learned = loaded.named_transformers_["num"].named_steps["imputer"].statistics_
+    np.testing.assert_array_equal(learned, pre.named_transformers_["num"].named_steps["imputer"].statistics_)
+
+
+def test_an_unfitted_pipeline_cannot_be_saved(cfg, tmp_path):
+    with pytest.raises(NotFittedError):
+        save_preprocessor(make_preprocessor(cfg), tmp_path / "pre.joblib")
+    assert not (tmp_path / "pre.joblib").exists()
+
+
+def test_loading_a_file_that_is_not_a_fitted_pipeline_fails(cfg, tmp_path):
+    path = tmp_path / "pre.joblib"
+    joblib.dump(make_preprocessor(cfg), path)                          # saved without the check
+    with pytest.raises(NotFittedError):
+        load_preprocessor(path)
 
 
 # ---------------------------------------------------------------- feature sets

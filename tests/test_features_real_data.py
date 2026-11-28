@@ -9,7 +9,7 @@ import pytest
 from sklearn.model_selection import train_test_split
 
 from src.config import get_path, load_config
-from src.features.build_features import build_features, frequent_mutation_genes, split_columns
+from src.features.build_features import build_features, select_frequent_mutations, split_columns
 from src.features.preprocessor import (
     FEATURE_SET_A,
     FEATURE_SET_B,
@@ -68,14 +68,14 @@ def test_split_sizes_match_the_notebook(real):
 
 
 def test_25_mutation_genes_are_kept(real):
-    kept = frequent_mutation_genes(real["X_train"], real["mut"], real["cfg"])
+    kept = select_frequent_mutations(real["X_train"], real["mut"], real["cfg"])
     assert len(kept) == 25
     assert kept[:2] == ["pik3ca_mut", "tp53_mut"]
 
 
 def test_the_feature_sets_have_the_notebook_sizes_after_encoding(real):
     cfg, X_train = real["cfg"], real["X_train"]
-    kept = frequent_mutation_genes(X_train, real["mut"], cfg)
+    kept = select_frequent_mutations(X_train, real["mut"], cfg)
     sizes = {}
     for name, cols in make_feature_sets(cfg, real["expr"], kept).items():
         sizes[name] = make_preprocessor(cfg, real["expr"], kept, keep=cols).fit_transform(X_train).shape[1]
@@ -84,7 +84,7 @@ def test_the_feature_sets_have_the_notebook_sizes_after_encoding(real):
 
 def test_the_full_pipeline_leaves_no_missing_value(real):
     cfg, X_train, X_test = real["cfg"], real["X_train"], real["X_test"]
-    kept = frequent_mutation_genes(X_train, real["mut"], cfg)
+    kept = select_frequent_mutations(X_train, real["mut"], cfg)
     pre = make_preprocessor(cfg, real["expr"], kept)
     train_t, test_t = pre.fit_transform(X_train), pre.transform(X_test)
     assert train_t.shape == (1521, 579) and test_t.shape == (381, 579)

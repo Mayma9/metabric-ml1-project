@@ -5,7 +5,7 @@ never depends on the other rows. That is why they can run BEFORE the train/test 
 without any data leakage, and why an API can call them on a single patient.
 
 What is learned from the training set (median, mean, categories, frequent genes) is not
-here: see `frequent_mutation_genes` (below) and `src/features/preprocessor.py`.
+here: see `select_frequent_mutations` (below) and `src/features/preprocessor.py`.
 
 Usage:
     from src.features.build_features import build_features
@@ -132,7 +132,7 @@ def build_features(df: pd.DataFrame, cfg: dict[str, Any] | None = None) -> pd.Da
     return categories_to_str(out, cfg)
 
 
-def frequent_mutation_genes(
+def select_frequent_mutations(
     X_train: pd.DataFrame, mut_cols: list[str] | None = None, cfg: dict[str, Any] | None = None
 ) -> list[str]:
     """Names of the mutation columns kept as features, most frequent first.
