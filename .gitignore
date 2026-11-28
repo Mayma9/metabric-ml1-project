@@ -21,3 +21,9 @@ kaggle.json
 # Test and lint caches
 .pytest_cache/
 .ruff_cache/
+
+# Secrets (DagsHub / MLflow credentials) and local MLflow store
+.env
+mlflow.db
+mlruns/
+mlartifacts/

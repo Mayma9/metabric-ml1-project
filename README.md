@@ -37,6 +37,7 @@ metabric-ml1-project/
 |-- .github/
 |   |-- workflows/ci.yml      # GitHub Actions: ruff + pytest on every push and pull request
 |   |-- backlog/              # Backlog (also on the GitHub Project board)
+|-- .env.example              # Template for the DagsHub / MLflow credentials (copy to .env, never committed)
 |-- configs/
 |   |-- config.yaml           # Single source of truth: paths, seed, split, features, models
 |-- data/
@@ -49,6 +50,7 @@ metabric-ml1-project/
 |   |-- data/                 # Ingestion & validation
 |   |-- features/             # Feature engineering & preprocessing
 |   |-- models/               # Training, evaluation, tuning, inference
+|   |   |-- tracking.py       # MLflow experiment tracking (DagsHub or local store)
 |   |-- api/                  # FastAPI serving
 |-- tests/                    # Pytest suite (one file per module)
 |-- report/                   # report.pdf, slides.pdf
@@ -87,5 +89,19 @@ python -m src.config      # prints the configuration summary
 pytest                    # runs the test suite
 ruff check src tests      # lint
 ```
+
+### Experiment tracking (MLflow on DagsHub)
+
+Every training run is logged with MLflow to the DagsHub server of this repository:
+https://dagshub.com/Mayma9/metabric-ml1-project.mlflow
+
+1. Copy `.env.example` to `.env` and fill in your DagsHub username and token (DagsHub > Your settings > Tokens). `.env` is ignored by Git.
+2. Check the connection:
+
+```bash
+python -m src.models.tracking     # logs a "setup-check" run and prints the tracking URI
+```
+
+Without a `.env` file, runs go to a local store (`mlflow.db`), which is what the tests and CI use. To browse it: `mlflow ui --backend-store-uri sqlite:///mlflow.db`.
 
 Then open `notebooks/04_final_pipeline.ipynb` in VS Code, select the `ml_project_env` kernel, and choose **Restart Kernel and Run All**. All random seeds are set to 42.
