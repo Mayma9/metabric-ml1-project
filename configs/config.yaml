@@ -29,6 +29,13 @@ data:
 features:
   proliferation_genes: [aurka, ccnb1, cdk1, ccne1]
   mutation_min_frequency: 0.05  # keep genes mutated in >= 5% of training patients
+  proliferation_score_name: proliferation_score   # mean of the proliferation genes above
+  triple_negative:              # 1 when all three receptors are negative
+    name: triple_negative
+    columns: [er_status, pr_status, her2_status]
+    negative_value: Negative
+  as_string: [cohort]           # numeric codes that are categories, not quantities
+  npi_only: [nottingham_prognostic_index]         # feature set A (the clinical baseline)
   numerical:                    # + the 489 gene-expression columns, added in code
     - age_at_diagnosis
     - tumor_size
