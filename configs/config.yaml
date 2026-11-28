@@ -19,6 +19,7 @@ data:
   target:
     source_column: death_from_cancer
     positive_value: Died of Disease   # y = 1 for this value, 0 otherwise
+    allowed_values: [Living, Died of Disease, Died of Other Causes]   # anything else: invalid file
     name: target
   drop_rows:
     cancer_type: [Breast Sarcoma]     # a different disease (1 patient)
