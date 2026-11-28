@@ -4,12 +4,11 @@ The raw file is tracked by DVC: when it has not been pulled (`dvc pull`), for ex
 these tests are skipped instead of failing.
 """
 
-import pandas as pd
 import pytest
-from sklearn.model_selection import train_test_split
 
 from src.config import get_path, load_config
-from src.features.build_features import build_features, select_frequent_mutations, split_columns
+from src.data.make_dataset import load_raw, make_dataset, split_data, split_xy
+from src.features.build_features import select_frequent_mutations, split_columns
 from src.features.preprocessor import (
     FEATURE_SET_A,
     FEATURE_SET_B,
@@ -25,23 +24,12 @@ pytestmark = pytest.mark.skipif(not RAW.exists(), reason="raw data not available
 
 @pytest.fixture(scope="module")
 def real():
-    """Rows, columns, target and split built exactly as in notebook 02 (4.2 to 4.7)."""
+    """Rows, columns, target and split built as in notebook 02 (4.2 to 4.7), through src/data."""
     cfg = load_config()
-    raw = pd.read_csv(RAW, low_memory=False)
+    raw = load_raw(RAW, cfg)
     clinical, expr, mut = split_columns(raw.columns, cfg)
-
-    target = cfg["data"]["target"]
-    bad = raw[target["source_column"]].isna()
-    for col, values in cfg["data"]["drop_rows"].items():
-        bad |= raw[col].isin(values)
-    raw = raw[~bad].reset_index(drop=True)
-    y = (raw[target["source_column"]] == target["positive_value"]).astype(int)
-
-    to_drop = sum(cfg["data"]["drop_columns"].values(), [])
-    X = build_features(raw.drop(columns=to_drop), cfg)
-    X_train, X_test, y_train, y_test = train_test_split(
-        X, y, test_size=cfg["split"]["test_size"], stratify=y, random_state=cfg["project"]["seed"]
-    )
+    X, y = split_xy(make_dataset(raw, cfg), cfg)
+    X_train, X_test, y_train, y_test = split_data(X, y, cfg)
     return {
         "cfg": cfg, "X": X, "y": y, "X_train": X_train, "X_test": X_test,
         "columns": (len(clinical), len(expr), len(mut)), "expr": expr, "mut": mut,
