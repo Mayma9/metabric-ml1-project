@@ -1,0 +1,16 @@
+[project]
+name = "prognogen"
+version = "0.1.0"
+description = "Predicting breast-cancer mortality from clinical and genomic data (METABRIC)"
+requires-python = ">=3.10"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 110
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
