@@ -18,7 +18,7 @@ Do gene expression and mutations predict breast-cancer death better than clinica
 
 ## Dataset
 
-- File: `data/raw/METABRIC_RNA_Mutation.csv` (1,904 patients × 693 columns), included in this repository
+- File: `data/raw/METABRIC_RNA_Mutation.csv` (1,904 patients × 693 columns), versioned with DVC and stored on DagsHub (run `dvc pull` to download it)
 - Downloaded from Kaggle: https://www.kaggle.com/datasets/raghadalharbi/breast-cancer-gene-expression-profiles-metabric
 - Original source: cBioPortal, study `brca_metabric` — https://www.cbioportal.org/study/summary?id=brca_metabric (ODbL licence)
 - Patients are de-identified.
@@ -75,6 +75,9 @@ source ml_project_env/bin/activate
 
 # 3. Install dependencies
 pip install -r requirements.txt
+
+# 4. Download the data (versioned with DVC, stored on DagsHub)
+dvc pull
 ```
 
 Check the setup and run the tests:
