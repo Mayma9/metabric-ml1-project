@@ -1,0 +1,5 @@
+[core]
+    remote = lakefs
+['remote "lakefs"']
+    url = s3://metabric/main/dvcstore
+    endpointurl = http://127.0.0.1:8000
