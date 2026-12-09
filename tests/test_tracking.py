@@ -55,3 +55,15 @@ def test_log_run_records_params_metrics_and_tags(temp_store):
     assert run.data.params == {"seed": "42", "model": "logistic_regression"}  # MLflow stores params as text
     assert run.data.metrics["cv_roc_auc"] == pytest.approx(0.5)
     assert run.data.tags["run_type"] == "test"
+
+
+def test_log_run_saves_figures_as_artifacts(temp_store):
+    import matplotlib.pyplot as plt
+
+    init_mlflow()
+    fig, ax = plt.subplots()
+    ax.plot([0, 1], [0, 1])
+    run_id = log_run(run_name="figure-test", params={"seed": 42}, figures={"line": fig})
+    plt.close(fig)
+    artifacts = [a.path for a in mlflow.MlflowClient().list_artifacts(run_id, "figures")]
+    assert artifacts == ["figures/line.png"]

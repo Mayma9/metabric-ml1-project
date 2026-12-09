@@ -15,6 +15,7 @@ import os
 from typing import Any
 
 import mlflow
+from matplotlib.figure import Figure
 
 from src.config import PROJECT_ROOT, load_config
 
@@ -47,14 +48,20 @@ def log_run(
     params: dict[str, Any],
     metrics: dict[str, float] | None = None,
     tags: dict[str, str] | None = None,
+    figures: dict[str, Figure] | None = None,
 ) -> str:
-    """Log one run (parameters, metrics, tags) in the current experiment and return its run id."""
+    """Log one run (parameters, metrics, tags, figures) in the current experiment and return its run id.
+
+    Each figure is saved as an artifact `figures/<name>.png`.
+    """
     with mlflow.start_run(run_name=run_name) as run:
         mlflow.log_params(params)
         if metrics:
             mlflow.log_metrics(metrics)
         if tags:
             mlflow.set_tags(tags)
+        for name, figure in (figures or {}).items():
+            mlflow.log_figure(figure, f"figures/{name}.png")
     return run.info.run_id
 
 

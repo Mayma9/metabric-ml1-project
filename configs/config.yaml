@@ -9,6 +9,7 @@ paths:                          # relative to the project root
   raw_data: data/raw/METABRIC_RNA_Mutation.csv
   processed_data: data/processed/metabric_clean.csv
   models_dir: models
+  figures_dir: report/figures     # figures saved by the scripts (report and slides)
 
 data:
   expected_shape: [1904, 693]   # raw file: patients x columns
@@ -82,3 +83,19 @@ models:                         # baseline settings (Phase 5); tuning grids come
 mlflow:
   experiment_name: prognogen
   local_store: mlflow.db        # local SQLite tracking store (MLFLOW_TRACKING_URI overrides it)
+
+unsupervised:                   # Phase 10, on the 489 gene-expression columns
+  reference_labels: pam50_+_claudin-low_subtype   # the known gene-based subtypes, compared with the clusters
+  unclassified_label: NC        # 6 patients without a PAM50 subtype: left out of the comparison
+  variance_threshold: 0.80      # reported: number of components needed for 80% of the variance
+  cluster_components: 10        # components used by K-means and DBSCAN (end of the steep part of the scree plot)
+  k_values: [2, 3, 4, 5, 6, 7, 8, 9, 10]          # K-means is fitted for each k; the best silhouette is kept
+  k_reference: 6                # number of PAM50 subtypes (NC excluded), for a like-for-like comparison
+  kmeans_n_init: 10             # K-means restarts from 10 random centres and keeps the best
+  min_samples_per_dimension: 2  # DBSCAN min_samples = 2 x number of dimensions (Sander et al., 1998)
+  iqr_factor: 1.5               # EDA outlier rule (Phase 3): outside [Q1 - 1.5 IQR, Q3 + 1.5 IQR]
+  outlier_columns: [tumor_size, lymph_nodes_examined_positive, mutation_count]
+  profile_columns: [age_at_diagnosis, nottingham_prognostic_index, neoplasm_histologic_grade, proliferation_score]
+  profile_rates:                # share of patients with this value, per cluster
+    er_status: Positive
+  n_top_genes: 8                # genes with the largest loadings shown for PC1 and PC2

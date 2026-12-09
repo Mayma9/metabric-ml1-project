@@ -26,3 +26,6 @@ kaggle.json
 mlflow.db
 mlruns/
 mlartifacts/
+
+# Figures written by the scripts (recreated by running them)
+report/figures/
