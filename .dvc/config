@@ -1,7 +1,5 @@
 [core]
-    remote = origin
-['remote "origin"']
-    url = s3://dvc
-    endpointurl = https://dagshub.com/Mayma9/metabric-ml1-project.s3
-    read_timeout = 300
-    connect_timeout = 300
+    remote = lakefs
+['remote "lakefs"']
+    url = s3://metabric/main/dvcstore
+    endpointurl = http://127.0.0.1:8000

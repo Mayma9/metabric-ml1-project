@@ -18,7 +18,7 @@ Do gene expression and mutations predict breast-cancer death better than clinica
 
 ## Dataset
 
-- File: `data/raw/METABRIC_RNA_Mutation.csv` (1,904 patients × 693 columns), versioned with DVC and stored on DagsHub (run `dvc pull` to download it)
+- File: `data/raw/METABRIC_RNA_Mutation.csv` (1,904 patients × 693 columns), versioned with DVC and stored in a lakeFS repository (see "Data versioning" below)
 - Downloaded from Kaggle: https://www.kaggle.com/datasets/raghadalharbi/breast-cancer-gene-expression-profiles-metabric
 - Original source: cBioPortal, study `brca_metabric` — https://www.cbioportal.org/study/summary?id=brca_metabric (ODbL licence)
 - Patients are de-identified.
@@ -76,9 +76,31 @@ source ml_project_env/bin/activate
 # 3. Install dependencies
 pip install -r requirements.txt
 
-# 4. Download the data (versioned with DVC, stored on DagsHub)
+# 4. Download the data (versioned with DVC, stored in lakeFS: see "Data versioning" below)
 dvc pull
 ```
+
+### Data versioning (DVC + lakeFS)
+
+The data files are tracked by DVC: Git stores only the small `.dvc` files (MD5 hash and size of each file), and the files themselves are pushed to a lakeFS repository. lakeFS exposes an S3-compatible API, so DVC uses it as an S3 remote: `s3://metabric/main/dvcstore` means lakeFS repository `metabric`, branch `main`, folder `dvcstore`.
+
+1. Start the lakeFS server and keep this terminal open:
+
+```bash
+python -m lakefs.quickstart    # the first run downloads lakeFS; UI at http://127.0.0.1:8000
+```
+
+2. In the lakeFS UI, create the repository `metabric` (storage namespace `local://metabric`, default branch `main`).
+3. Give DVC the lakeFS keys shown when lakeFS starts. They go to `.dvc/config.local`, which is never committed:
+
+```bash
+dvc remote modify --local lakefs access_key_id <ACCESS_KEY_ID>
+dvc remote modify --local lakefs secret_access_key <SECRET_ACCESS_KEY>
+```
+
+4. `dvc push` uploads the data and `dvc pull` downloads it. After a push, click **Commit** in lakeFS to record the new data version.
+
+The lakeFS server runs locally, so each team member runs their own. `dvc status` checks that the local files match the versions recorded in Git.
 
 Check the setup and run the tests:
 
