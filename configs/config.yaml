@@ -80,4 +80,5 @@ models:                         # baseline settings (Phase 5); tuning grids come
   lightgbm: {class_weight: balanced, n_jobs: -1, verbose: -1}
 
 mlflow:
-  experiment_name: prognogen    # the tracking URI comes from the MLFLOW_TRACKING_URI variable
+  experiment_name: prognogen
+  local_store: mlflow.db        # local SQLite tracking store (MLFLOW_TRACKING_URI overrides it)

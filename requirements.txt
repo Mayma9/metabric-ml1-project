@@ -12,3 +12,4 @@ ruff
 dvc
 dvc-s3
 lakefs
+mlflow
