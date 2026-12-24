@@ -91,6 +91,14 @@ models:                         # baseline settings (Phase 5); tuning grids come
 training:
   baseline_file: baseline.joblib   # best Phase 5 pipeline, saved in models_dir by src/models/train.py
 
+evaluation:                     # Phase 6, on out-of-fold predictions of the training set
+  thresholds: [0.3, 0.4, 0.5, 0.6, 0.7]
+  target_recall: 0.80           # the table also shows the threshold that finds 80% of the deaths
+  profile_columns: [age_at_diagnosis, tumor_size, lymph_nodes_examined_positive, tumor_stage,
+                    neoplasm_histologic_grade, nottingham_prognostic_index]
+  subgroup_column: pam50_+_claudin-low_subtype
+  follow_up_column: overall_survival_months       # leakage column: only used to explain the errors
+
 mlflow:
   experiment_name: prognogen
   local_store: mlflow.db        # local SQLite tracking store (MLFLOW_TRACKING_URI overrides it)
