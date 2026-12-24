@@ -50,6 +50,7 @@ metabric-ml1-project/
 |   |-- features/             # Feature engineering & preprocessing
 |   |-- models/               # Training, evaluation, tuning, inference
 |   |   |-- tracking.py       # MLflow experiment tracking (local SQLite store)
+|   |   |-- train.py          # Phase 5: 6 models x 2 feature sets, cross-validated and logged in MLflow
 |   |   |-- unsupervised.py   # Phase 10: PCA, K-means and DBSCAN on the gene expression
 |   |-- api/                  # FastAPI serving
 |-- tests/                    # Pytest suite (one file per module)
@@ -120,6 +121,15 @@ Every training run is logged with MLflow (parameters, metrics, tags) to a local 
 python -m src.models.tracking                       # logs a "setup-check" run
 mlflow ui --backend-store-uri sqlite:///mlflow.db   # opens the MLflow UI at http://127.0.0.1:5000
 ```
+
+### Training the baseline models (Phase 5)
+
+```bash
+python -m src.models.train                                        # all models, feature sets B and C
+python -m src.models.train --sets B --models logistic_regression  # a quick run
+```
+
+Each model is one MLflow run. The best pipeline is saved in `models/baseline.joblib` (not committed: the command recreates it).
 
 ### Unsupervised analysis (Phase 10)
 

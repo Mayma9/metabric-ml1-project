@@ -29,3 +29,6 @@ mlartifacts/
 
 # Figures written by the scripts (recreated by running them)
 report/figures/
+
+# Fitted pipelines (recreated by src/models/train.py)
+models/*.joblib
