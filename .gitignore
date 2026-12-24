@@ -21,3 +21,11 @@ kaggle.json
 # Test and lint caches
 .pytest_cache/
 .ruff_cache/
+
+# Local MLflow tracking store
+mlflow.db
+mlruns/
+mlartifacts/
+
+# Figures written by the scripts (recreated by running them)
+report/figures/

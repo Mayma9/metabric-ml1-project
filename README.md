@@ -49,6 +49,8 @@ metabric-ml1-project/
 |   |-- data/                 # Ingestion & validation
 |   |-- features/             # Feature engineering & preprocessing
 |   |-- models/               # Training, evaluation, tuning, inference
+|   |   |-- tracking.py       # MLflow experiment tracking (local SQLite store)
+|   |   |-- unsupervised.py   # Phase 10: PCA, K-means and DBSCAN on the gene expression
 |   |-- api/                  # FastAPI serving
 |-- tests/                    # Pytest suite (one file per module)
 |-- report/                   # report.pdf, slides.pdf
@@ -108,6 +110,21 @@ Check the setup and run the tests:
 python -m src.config      # prints the configuration summary
 pytest                    # runs the test suite
 ruff check src tests      # lint
+```
+
+### Experiment tracking (MLflow)
+
+Every training run is logged with MLflow (parameters, metrics, tags) to a local SQLite store, `mlflow.db`, at the project root. It is not committed: the runs can be recreated at any time because the code, the data (DVC) and the seed are versioned.
+
+```bash
+python -m src.models.tracking                       # logs a "setup-check" run
+mlflow ui --backend-store-uri sqlite:///mlflow.db   # opens the MLflow UI at http://127.0.0.1:5000
+```
+
+### Unsupervised analysis (Phase 10)
+
+```bash
+python -m src.models.unsupervised   # prints the results, saves the figures in report/figures, logs an MLflow run
 ```
 
 Then open `notebooks/04_final_pipeline.ipynb` in VS Code, select the `ml_project_env` kernel, and choose **Restart Kernel and Run All**. All random seeds are set to 42.
