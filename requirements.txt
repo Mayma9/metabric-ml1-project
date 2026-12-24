@@ -9,3 +9,6 @@ jupyter
 pyyaml
 pytest
 ruff
+dvc
+dvc-s3
+lakefs
