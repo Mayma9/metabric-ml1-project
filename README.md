@@ -51,6 +51,7 @@ metabric-ml1-project/
 |   |-- models/               # Training, evaluation, tuning, inference
 |   |   |-- tracking.py       # MLflow experiment tracking (local SQLite store)
 |   |   |-- train.py          # Phase 5: 6 models x 2 feature sets, cross-validated and logged in MLflow
+|   |   |-- evaluate.py       # Phase 6: confusion matrices, curves, overfitting, threshold, errors
 |   |   |-- unsupervised.py   # Phase 10: PCA, K-means and DBSCAN on the gene expression
 |   |-- api/                  # FastAPI serving
 |-- tests/                    # Pytest suite (one file per module)
@@ -130,6 +131,14 @@ python -m src.models.train --sets B --models logistic_regression  # a quick run
 ```
 
 Each model is one MLflow run. The best pipeline is saved in `models/baseline.joblib` (not committed: the command recreates it).
+
+### Evaluation (Phase 6)
+
+```bash
+python -m src.models.evaluate   # out-of-fold evaluation of the 12 baselines, figures in report/figures, MLflow run
+```
+
+The test set is not used here: it is kept for the final model.
 
 ### Unsupervised analysis (Phase 10)
 
