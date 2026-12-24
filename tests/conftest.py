@@ -32,6 +32,13 @@ def toy_patients(cfg) -> pd.DataFrame:
     clinical = {name: ["unused"] * N_TOY for name in to_drop}            # dropped before modelling
     engineered = {feats["triple_negative"]["name"], feats["proliferation_score_name"]}
 
+    # like the real file: patient 0 has no target value, patient 1 must be removed (Breast Sarcoma)
+    outcome = rng.choice(data["target"]["allowed_values"], N_TOY).astype(object)
+    outcome[0] = np.nan
+    clinical[data["target"]["source_column"]] = outcome
+    for col, values in data["drop_rows"].items():
+        clinical[col] = ["Breast Cancer"] + [values[0]] + ["Breast Cancer"] * (N_TOY - 2)
+
     for col in feats["numerical"]:
         if col not in engineered:
             clinical[col] = rng.normal(50, 10, N_TOY)
@@ -71,3 +78,13 @@ def toy_features(toy_patients, cfg) -> pd.DataFrame:
 
     to_drop = cfg["data"]["drop_columns"]["leakage"] + cfg["data"]["drop_columns"]["redundant"]
     return build_features(toy_patients.drop(columns=to_drop), cfg)
+
+
+@pytest.fixture
+def toy_cfg(cfg, toy_patients) -> dict:
+    """The project config with the expected sizes of the toy table instead of the real ones."""
+    toy = load_config()                                                  # a separate copy: `cfg` is unchanged
+    toy["data"]["expected_shape"] = list(toy_patients.shape)
+    toy["data"]["n_expression_columns"] = len(cfg["features"]["proliferation_genes"]) + len(TOY_EXPRESSION)
+    toy["data"]["n_mutation_columns"] = len(TOY_MUTATIONS)
+    return toy
