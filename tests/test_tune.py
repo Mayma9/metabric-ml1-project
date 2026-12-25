@@ -11,6 +11,7 @@ from src.models.tune import (
     base_pipeline,
     best_params_path,
     compare,
+    genomic_value,
     load_results,
     make_distribution,
     plot_before_after,
@@ -20,6 +21,7 @@ from src.models.tune import (
     run_search,
     save_results,
     tuned_pipeline,
+    without_columns,
 )
 
 SEARCH = "B-logistic_regression"
@@ -109,6 +111,24 @@ def test_compare_a_model_with_itself_gives_0(toy_xy, small_cfg):
     X, y = toy_xy
     difference = compare(SEARCH, SEARCH, X, y, small_cfg, load_results(best_params_path(small_cfg)), n_jobs=1)
     assert len(difference) == 5 and (difference == 0).all()
+
+
+def test_without_columns_hides_them_and_keeps_the_original(toy_xy, small_cfg):
+    X, y = toy_xy
+    full = base_pipeline(small_cfg["tuning"]["searches"][SEARCH], X, y, small_cfg)
+    hidden = small_cfg["tuning"]["genomic_value"]["genomic_summaries"]
+    names = without_columns(full, hidden).fit(X, y)[:-1].get_feature_names_out()
+    assert not [n for n in names for h in hidden if h in n]
+    assert any(hidden[0] in n for n in full.fit(X, y)[:-1].get_feature_names_out())
+
+
+def test_genomic_value_compares_the_four_combinations(toy_xy, small_cfg):
+    X, y = toy_xy
+    # the toy table has 6 genes: keep 2 components
+    results = copy.deepcopy(load_results(best_params_path(small_cfg)))
+    results["C-pca_logistic_regression"]["params"]["pca__genes__n_components"] = 2
+    scores = genomic_value(X, y, small_cfg, results, n_jobs=1)
+    assert scores.shape == (5, 4) and scores.notna().all().all()
 
 
 def test_figures(toy_xy, small_cfg):

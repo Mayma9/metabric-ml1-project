@@ -190,6 +190,37 @@ def compare(
     return pd.Series(a - b, name=f"{first} minus {second}")
 
 
+def without_columns(pipeline: Pipeline, columns: list[str]) -> Pipeline:
+    """A copy of a (not yet fitted) pipeline that ignores some input columns."""
+    copy = clone(pipeline)
+    preprocessor = copy.named_steps["preprocessor"]
+    preprocessor.transformers = [
+        (name, step, [c for c in used if c not in columns]) for name, step, used in preprocessor.transformers]
+    preprocessor.transformers = [block for block in preprocessor.transformers if block[2]]
+    return copy
+
+
+def genomic_value(
+    X: pd.DataFrame, y: pd.Series, cfg: dict[str, Any], results: dict[str, Any], n_jobs: int = -1
+) -> pd.DataFrame:
+    """ROC-AUC on the 15 folds with and without the genomic summaries, with and without the raw genes.
+
+    The clinical set contains classifications computed from genomic data (`genomic_summaries` of the
+    config: PAM50, integrative cluster...). Hiding them shows where the genomic information sits.
+    One row per fold, one column per combination.
+    """
+    g = cfg["tuning"]["genomic_value"]
+    folds = RepeatedStratifiedKFold(n_splits=cfg["cv"]["n_splits"], n_repeats=cfg["tuning"]["check_repeats"],
+                                    random_state=cfg["project"]["seed"])
+    scores = {}
+    for genes, name in (("no raw genes", g["clinical_model"]), ("raw genes", g["gene_model"])):
+        for summaries, hidden in (("no summaries", g["genomic_summaries"]), ("summaries", [])):
+            pipeline = without_columns(tuned_pipeline(name, X, y, cfg, results), hidden)
+            scores[f"{summaries}, {genes}"] = cross_val_score(
+                pipeline, X, y, cv=folds, scoring=cfg["scoring"]["primary"], n_jobs=n_jobs)
+    return pd.DataFrame(scores)
+
+
 # ------------------------------------------------------------------ results file
 
 

@@ -173,6 +173,10 @@ python -m src.models.interpretation   # what the final model learned; figures in
 
 `notebooks/04_final_pipeline.ipynb` is the complete project in one notebook (sections 1 to 10 of the guide and a conclusion). It runs from top to bottom with *Restart Kernel & Run All* in about 5 minutes, and needs only `data/raw/METABRIC_RNA_Mutation.csv`.
 
+### Report
+
+`report/report.pdf` is the summary report (8 pages). Its source is in `report/latex/`: `python report/latex/make_figures.py` redraws the figures from the data and the functions of `src/`, then `latexmk -pdf report.tex` builds the PDF.
+
 ### API (FastAPI)
 
 ```bash
