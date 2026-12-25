@@ -39,6 +39,7 @@ metabric-ml1-project/
 |   |-- backlog/              # Backlog (also on the GitHub Project board)
 |-- configs/
 |   |-- config.yaml           # Single source of truth: paths, seed, split, features, models
+|   |-- best_params.yaml      # Best hyperparameters found by src/models/tune.py
 |-- data/
 |   |-- raw/                  # Original dataset (never modified)
 |   |-- processed/            # Cleaned dataset
@@ -52,6 +53,7 @@ metabric-ml1-project/
 |   |   |-- tracking.py       # MLflow experiment tracking (local SQLite store)
 |   |   |-- train.py          # Phase 5: 6 models x 2 feature sets, cross-validated and logged in MLflow
 |   |   |-- evaluate.py       # Phase 6: confusion matrices, curves, overfitting, threshold, errors
+|   |   |-- tune.py           # Phase 7: random + grid search, writes configs/best_params.yaml
 |   |   |-- unsupervised.py   # Phase 10: PCA, K-means and DBSCAN on the gene expression
 |   |-- api/                  # FastAPI serving
 |-- tests/                    # Pytest suite (one file per module)
@@ -139,6 +141,15 @@ python -m src.models.evaluate   # out-of-fold evaluation of the 12 baselines, fi
 ```
 
 The test set is not used here: it is kept for the final model.
+
+### Hyperparameter tuning (Phase 7)
+
+```bash
+python -m src.models.tune                                   # 6 searches (up to 30 minutes, LightGBM is the slowest)
+python -m src.models.tune --searches B-logistic_regression  # a single one (under 1 minute)
+```
+
+The best settings are written in `configs/best_params.yaml`, so the next phases do not search again.
 
 ### Unsupervised analysis (Phase 10)
 
