@@ -155,6 +155,19 @@ flowchart LR
 - **After a change that cannot affect a result** (a comment, a print), `dvc commit <stage>` accepts the new script without running the stage.
 - **MLflow.** A skipped stage adds no MLflow run: nothing new was computed.
 
+### Reproducibility
+
+`tests/test_reproducibility.py` checks that running the project twice gives the same results.
+
+| Question | How it is tested |
+|---|---|
+| Same computer, two runs? | Two separate Python processes go from the raw file to the scores of the 6 models: same data file, same scores (tolerance 1e-10) |
+| Is every random step controlled? | Each model has the seed of `configs/config.yaml`; no script in `src/` draws random numbers without a seed |
+| Does a prediction change the model? | The API is called with training forbidden; the model is identical before and after |
+| Another computer? | The final model is trained again and compared with `report/metrics/test.json` (tolerance 0.001). Needs the data, so it is skipped on GitHub Actions |
+
+Windows and Linux round the last digits differently, which is why two computers are compared with a tolerance. `requirements.txt` gives the exact version of each library, because a new version can change a result with the same code and the same seed.
+
 ### Experiment tracking (MLflow)
 
 Every training run is logged with MLflow (parameters, metrics, tags) to a local SQLite store, `mlflow.db`, at the project root. It is not committed: the runs can be recreated at any time because the code, the data (DVC) and the seed are versioned.
