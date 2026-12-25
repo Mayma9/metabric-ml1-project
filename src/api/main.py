@@ -2,21 +2,24 @@
 
 Start it with:
     python -m src.api
-then open http://127.0.0.1:8001/docs (Swagger) to try it.
+then open http://127.0.0.1:8001 (interface) or http://127.0.0.1:8001/docs (Swagger).
 """
 
 from __future__ import annotations
 
+import mimetypes
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 
 from src import __version__
 from src.api.schemas import Batch, BatchPrediction, Health, Patient, Prediction
-from src.config import load_config
+from src.config import PROJECT_ROOT, load_config
 from src.models.predict import Predictor
 
 DESCRIPTION = """Risk of death from breast cancer, estimated from clinical data (METABRIC).
@@ -35,8 +38,13 @@ def get_predictor(request: Request) -> Predictor:
 Model = Annotated[Predictor, Depends(get_predictor)]
 
 
-def create_app(predictor: Predictor | None = None) -> FastAPI:
-    """Build the application. The tests give their own predictor; otherwise the saved model is loaded."""
+def create_app(predictor: Predictor | None = None, interface: Path | None = None) -> FastAPI:
+    """Build the application. The tests give their own predictor; otherwise the saved model is loaded.
+
+    `interface` is the folder of the built React interface (default: `api.interface_dir`).
+    """
+    settings = load_config()["api"]
+    interface = interface or PROJECT_ROOT / settings["interface_dir"]
 
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
@@ -51,7 +59,7 @@ def create_app(predictor: Predictor | None = None) -> FastAPI:
 
     app = FastAPI(title="PrognoGen API", version=__version__, description=DESCRIPTION, lifespan=lifespan)
     app.add_middleware(          # lets the React interface, served on another port, call the API
-        CORSMiddleware, allow_origins=load_config()["api"]["allowed_origins"],
+        CORSMiddleware, allow_origins=settings["allowed_origins"],
         allow_methods=["GET", "POST"], allow_headers=["Content-Type"],
     )
 
@@ -70,6 +78,11 @@ def create_app(predictor: Predictor | None = None) -> FastAPI:
         predictions = model.predict([patient.to_row() for patient in batch.patients])
         return BatchPrediction(count=len(predictions), predictions=[Prediction(**p) for p in predictions])
 
+    # last, because it answers every address that is not an endpoint above
+    if (interface / "index.html").exists():
+        # some Windows computers declare .js as plain text, and the browser then refuses to run it
+        mimetypes.add_type("text/javascript", ".js")
+        app.mount("/", StaticFiles(directory=interface, html=True), name="interface")
     return app
 
 

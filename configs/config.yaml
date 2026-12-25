@@ -201,6 +201,9 @@ api:
   host: 127.0.0.1
   port: 8001                    # 8000 is used by lakeFS, 5000 by MLflow, 8080 often by Oracle
   allowed_origins: ["http://localhost:5173", "http://127.0.0.1:5173"]     # the React interface
+  interface_dir: frontend/dist  # built React interface, served by the API at /
+  reference_file: frontend/src/data/reference.json    # written by src/api/reference.py
+  histogram_bins: 40
   n_explanations: 6             # features listed in the explanation of a prediction
   npi_size_factor_official: 0.02    # NPI = 0.2 x size (cm) + grade + node score
   npi_size_factor_dataset: 0.002    # METABRIC values follow this factor, 10 times smaller; the model learned it

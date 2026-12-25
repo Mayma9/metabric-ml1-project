@@ -1,12 +1,16 @@
 """Tests of the inference module and of the API, on a small model trained on toy patients."""
 
+import mimetypes
+
 import numpy as np
 import pandas as pd
 import pytest
 from fastapi.testclient import TestClient
 
 from src.api.main import create_app
+from src.api.reference import histogram
 from src.api.schemas import EXAMPLE, EXAMPLE_LOW, Patient
+from src.config import PROJECT_ROOT
 from src.features.build_features import build_features
 from src.features.preprocessor import FEATURE_SET_B
 from src.models.predict import NPI, Predictor, input_columns, nottingham_index, source_column
@@ -141,3 +145,33 @@ def test_without_a_model_the_api_answers_503(monkeypatch):
     with TestClient(create_app()) as c:
         assert c.get("/health").json()["status"] == "model not loaded"
         assert c.post("/predict", json=EXAMPLE).status_code == 503
+
+
+# ---------------------------------------------------------------- interface
+
+
+def test_the_interface_is_served_without_hiding_the_endpoints(predictor, tmp_path):
+    mimetypes.add_type("text/plain", ".js")      # what some Windows computers declare
+    (tmp_path / "index.html").write_text("<h1>PrognoGen</h1>", encoding="utf-8")
+    (tmp_path / "app.js").write_text("1", encoding="utf-8")
+    with TestClient(create_app(predictor, interface=tmp_path)) as c:
+        assert "PrognoGen" in c.get("/").text
+        assert c.get("/app.js").headers["content-type"].startswith("text/javascript")
+        assert c.get("/health").json()["model_loaded"]
+
+
+def test_the_api_works_without_the_interface(predictor, tmp_path):
+    with TestClient(create_app(predictor, interface=tmp_path)) as c:
+        assert c.get("/").status_code == 404 and c.get("/health").status_code == 200
+
+
+def test_histogram_counts_every_patient_once():
+    counts = histogram(np.array([0.05, 0.15, 0.95, 1.0]), pd.Series([0, 1, 1, 0]), bins=10)
+    assert counts["survived"][0] == 1 and counts["died"][1] == 1
+    assert sum(counts["survived"]) + sum(counts["died"]) == 4
+
+
+def test_the_form_has_every_field_of_the_api():
+    form = (PROJECT_ROOT / "frontend/src/fields.js").read_text(encoding="utf-8")
+    missing = [name for name in Patient.model_fields if f"name: '{name}'" not in form]
+    assert missing == ["cohort"]      # a new patient has no cohort, so the form does not ask for it
