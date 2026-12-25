@@ -189,6 +189,14 @@ interpretation:                 # Phase 9, on the training set
   pdp_features: [nottingham_prognostic_index, lymph_nodes_examined_positive, pam50_+_claudin-low_subtype]
   centre_column: cohort
 
+api:
+  host: 127.0.0.1
+  port: 8001                    # 8000 is used by lakeFS, 5000 by MLflow, 8080 often by Oracle
+  allowed_origins: ["http://localhost:5173", "http://127.0.0.1:5173"]     # the React interface
+  n_explanations: 6             # features listed in the explanation of a prediction
+  npi_size_factor_official: 0.02    # NPI = 0.2 x size (cm) + grade + node score
+  npi_size_factor_dataset: 0.002    # METABRIC values follow this factor, 10 times smaller; the model learned it
+
 mlflow:
   experiment_name: prognogen
   local_store: mlflow.db        # local SQLite tracking store (MLFLOW_TRACKING_URI overrides it)

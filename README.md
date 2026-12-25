@@ -57,6 +57,7 @@ metabric-ml1-project/
 |   |   |-- tune.py           # Phase 7: random + grid search, writes configs/best_params.yaml
 |   |   |-- selection.py      # Phase 8: final model, test set, MLflow Model Registry
 |   |   |-- interpretation.py # Phase 9: coefficients, permutation importance, partial dependence, genes
+|   |   |-- predict.py        # Inference: patient data -> risk score, risk group, explanation
 |   |   |-- unsupervised.py   # Phase 10: PCA, K-means and DBSCAN on the gene expression
 |   |-- api/                  # FastAPI serving
 |-- tests/                    # Pytest suite (one file per module)
@@ -167,6 +168,22 @@ The fitted pipeline is saved in `models/final_model.joblib` and registered in ML
 ```bash
 python -m src.models.interpretation   # what the final model learned; figures in report/figures
 ```
+
+### API (FastAPI)
+
+```bash
+python -m src.api   # needs models/final_model.joblib: run `python -m src.models.selection` once before
+```
+
+Swagger page: http://127.0.0.1:8001/docs
+
+| Endpoint | Role |
+|---|---|
+| `GET /health` | Is the API running and the model loaded? |
+| `POST /predict` | Risk score, risk group and explanation of one patient |
+| `POST /predict_batch` | The same for up to 1,000 patients |
+
+The inputs are checked by Pydantic v2 (`src/api/schemas.py`). The API computes the NPI itself: in the METABRIC table, the tumour size counts 10 times less than in the official formula, so a real NPI typed by a user would be on the wrong scale. A new patient comes from none of the 5 METABRIC centres, so she gets a threshold and risk groups measured with the centre hidden (cross-validated ROC-AUC 0.702 instead of 0.719). Student research project, not a medical device.
 
 ### Unsupervised analysis (Phase 10)
 
