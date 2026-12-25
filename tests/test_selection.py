@@ -109,3 +109,4 @@ def test_saved_choice_is_a_known_model(cfg):
     choice = yaml.safe_load(final_model_path(cfg).read_text(encoding="utf-8"))
     assert choice["model"] in cfg["selection"]["complexity"]
     assert 0 < choice["risk_cutpoints"][0] < choice["risk_cutpoints"][1] < 1
+    assert set(choice["centre_unknown"]) == {"cv_auc", "threshold", "risk_cutpoints", "risk_death_rates"}

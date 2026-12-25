@@ -13,3 +13,6 @@ dvc
 dvc-s3
 lakefs
 mlflow
+fastapi
+uvicorn
+httpx

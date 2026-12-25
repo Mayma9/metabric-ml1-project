@@ -161,23 +161,39 @@ def save_choice(choice: dict[str, Any], path: str | Path) -> Path:
 # ------------------------------------------------------------------ the whole phase
 
 
+def decision_rule(y: pd.Series, scores: np.ndarray, cfg: dict[str, Any]) -> dict[str, Any]:
+    """How a score becomes a decision: threshold, limits of the risk groups and their death rates."""
+    cutpoints = risk_cutpoints(scores)
+    rates = risk_group_table(y, scores, cutpoints)["death_rate"]
+    return {
+        "threshold": threshold_for_recall(y, scores, cfg["evaluation"]["target_recall"]),
+        "risk_cutpoints": cutpoints,
+        "risk_death_rates": {str(group): float(rate) for group, rate in rates.items()},
+    }
+
+
 def run_selection(
     X_train: pd.DataFrame, y_train: pd.Series, results: dict[str, Any], cfg: dict[str, Any]
 ) -> dict[str, Any]:
     """Steps 1 and 2. This function never receives the test set."""
     table = comparison_table(results, cfg)
     name, limit = choose_model(table, cfg["cv"]["n_splits"])
-    oof = out_of_fold(tuned_pipeline(name, X_train, y_train, cfg, results), X_train, y_train, cfg)
-    cutpoints = risk_cutpoints(oof["scores"])
+    pipeline = tuned_pipeline(name, X_train, y_train, cfg, results)
+    oof = out_of_fold(pipeline, X_train, y_train, cfg)
+    new = out_of_fold(pipeline, X_train, y_train, cfg, hidden=cfg["interpretation"]["centre_column"])
+    decision = decision_rule(y_train, oof["scores"], cfg)
     return {
         "table": table,
         "limit": limit,
-        "groups": risk_group_table(y_train, oof["scores"], cutpoints),
+        "groups": risk_group_table(y_train, oof["scores"], decision["risk_cutpoints"]),
         "choice": {
             "model": name,
             "cv_auc": float(table.loc[name, "cv_auc"]),
-            "threshold": threshold_for_recall(y_train, oof["scores"], cfg["evaluation"]["target_recall"]),
-            "risk_cutpoints": cutpoints,
+            **decision,
+            # a new patient comes from none of the 5 centres: her score is lower, so the API needs
+            # a threshold and risk groups measured with the centre hidden
+            "centre_unknown": {
+                "cv_auc": new["validation_auc"], **decision_rule(y_train, new["scores"], cfg)},
         },
     }
 

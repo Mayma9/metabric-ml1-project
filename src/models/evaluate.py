@@ -66,14 +66,21 @@ def default_threshold(pipeline: Pipeline) -> float:
 
 
 def out_of_fold(
-    pipeline: Pipeline, X: pd.DataFrame, y: pd.Series, cfg: dict[str, Any] | None = None
+    pipeline: Pipeline, X: pd.DataFrame, y: pd.Series, cfg: dict[str, Any] | None = None,
+    hidden: str | None = None,
 ) -> dict[str, Any]:
-    """Score every training patient with a model that did not see it, and compare train and validation."""
+    """Score every training patient with a model that did not see it, and compare train and validation.
+
+    `hidden` is a categorical column that is unknown for the scored patients (the model still learns it).
+    """
     scores = np.empty(len(X))
     train_auc, validation_auc = [], []
     for train, validation in make_cv(cfg).split(X, y):
         model = clone(pipeline).fit(X.iloc[train], y.iloc[train])
-        scores[validation] = risk_scores(model, X.iloc[validation])
+        patients = X.iloc[validation]
+        if hidden:
+            patients = patients.assign(**{hidden: "unknown"})
+        scores[validation] = risk_scores(model, patients)
         validation_auc.append(roc_auc_score(y.iloc[validation], scores[validation]))
         train_auc.append(roc_auc_score(y.iloc[train], risk_scores(model, X.iloc[train])))
     return {
