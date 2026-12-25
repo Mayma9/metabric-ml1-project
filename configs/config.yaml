@@ -164,6 +164,22 @@ tuning:                         # Phase 7
     - {search: C-logistic_regression, param: classifier__C, values: [0.0003, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1]}
     - {search: B-random_forest, param: classifier__min_samples_leaf, values: [1, 2, 5, 10, 20, 40, 80, 150]}
 
+selection:                      # Phase 8
+  choice_file: configs/final_model.yaml           # written by src/models/selection.py, read by the API
+  model_file: final_model.joblib                  # fitted pipeline, in models_dir
+  registered_name: prognogen-final                # name in the MLflow Model Registry
+  n_bootstrap: 2000             # samples of the test patients, for the 95% intervals
+  complexity:                   # 1 = simplest; the one-standard-error rule keeps the simplest good model
+    B-logistic_regression: {rank: 1, patient_data: clinical, interpretability: high}
+    B-svm: {rank: 2, patient_data: clinical, interpretability: low}
+    B-random_forest: {rank: 3, patient_data: clinical, interpretability: medium}
+    C-logistic_regression: {rank: 4, patient_data: clinical + omics, interpretability: high}
+    C-pca_logistic_regression: {rank: 5, patient_data: clinical + omics, interpretability: medium}
+    C-lightgbm: {rank: 6, patient_data: clinical + omics, interpretability: low}
+  comparisons:                  # differences reported on the test set (first minus second)
+    - [C-pca_logistic_regression, B-logistic_regression]
+    - [C-pca_logistic_regression, NPI alone]
+
 mlflow:
   experiment_name: prognogen
   local_store: mlflow.db        # local SQLite tracking store (MLFLOW_TRACKING_URI overrides it)
