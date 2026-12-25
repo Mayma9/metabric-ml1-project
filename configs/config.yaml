@@ -10,6 +10,7 @@ paths:                          # relative to the project root
   processed_data: data/processed/metabric_clean.csv
   models_dir: models
   figures_dir: report/figures     # figures saved by the scripts (report and slides)
+  metrics_dir: report/metrics     # one small JSON file per stage, compared by `dvc metrics`
 
 data:
   expected_shape: [1904, 693]   # raw file: patients x columns

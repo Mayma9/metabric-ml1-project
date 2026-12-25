@@ -43,7 +43,7 @@ from src.features.preprocessor import (
     make_feature_sets,
     make_preprocessor,
 )
-from src.models.tracking import init_mlflow, log_run
+from src.models.tracking import init_mlflow, log_run, save_metrics
 from src.models.unsupervised import gene_columns
 
 MODEL_CLASSES = {
@@ -223,6 +223,9 @@ def main(argv: list[str] | None = None) -> None:
 
     name, pipeline = fit_best(results, X_train, y_train, cfg)
     path = save_pipeline(pipeline, get_path("models_dir", cfg) / cfg["training"]["baseline_file"])
+    save_metrics("baseline", {
+        f"{row['feature_set']} / {row['model']}": {m: row[m] for m in ("cv_roc_auc_mean", "cv_roc_auc_std")}
+        for _, row in results.iterrows()}, cfg)
     print(f"\nBest model: {name}\nFitted on the whole training set and saved in {path}")
 
 

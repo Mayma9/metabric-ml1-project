@@ -234,7 +234,7 @@ def save_results(results: dict[str, Any], path: str | Path) -> Path:
     results = {name: {k: v for k, v in r.items() if k != "minutes"} for name, r in results.items()}
     merged = {**(load_results(path) if path.exists() else {}), **results}
     header = "# Written by `python -m src.models.tune` (Phase 7). Do not edit by hand.\n"
-    path.write_text(header + yaml.safe_dump(merged, sort_keys=False), encoding="utf-8")
+    path.write_text(header + yaml.safe_dump(merged, sort_keys=False), encoding="utf-8", newline="\n")
     return path
 
 

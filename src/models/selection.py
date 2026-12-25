@@ -35,7 +35,7 @@ from sklearn.pipeline import Pipeline
 from src.config import PROJECT_ROOT, get_path, load_config
 from src.data.make_dataset import load_processed, split_data
 from src.models.evaluate import classification_metrics, out_of_fold, risk_scores, threshold_for_recall
-from src.models.tracking import init_mlflow, log_run
+from src.models.tracking import init_mlflow, log_run, save_metrics
 from src.models.tune import best_params_path, load_results, tuned_pipeline
 
 NPI_NAME = "NPI alone"
@@ -154,7 +154,7 @@ def final_model_path(cfg: dict[str, Any]) -> Path:
 def save_choice(choice: dict[str, Any], path: str | Path) -> Path:
     path = Path(path)
     header = "# Written by `python -m src.models.selection` (Phase 8). Do not edit by hand.\n"
-    path.write_text(header + yaml.safe_dump(choice, sort_keys=False), encoding="utf-8")
+    path.write_text(header + yaml.safe_dump(choice, sort_keys=False), encoding="utf-8", newline="\n")
     return path
 
 
@@ -304,6 +304,13 @@ def main() -> None:
     figures_dir.mkdir(parents=True, exist_ok=True)
     for figure_name, figure in figures.items():
         figure.savefig(figures_dir / f"{figure_name}.png", dpi=150)
+
+    save_metrics("test", {
+        "final_model": name,
+        "roc_auc": test["table"]["test_auc"].to_dict(),
+        "differences": differences,
+        "at_threshold": {m: thresholds.loc["chosen", m] for m in ("threshold", "recall", "precision")},
+    }, cfg)
 
     init_mlflow(cfg)
     metrics = {f"test_auc_{n}".replace(" ", "_"): float(v) for n, v in test["table"]["test_auc"].items()}

@@ -394,7 +394,7 @@ def print_summary(results: dict[str, Any]) -> None:
 
 def main() -> None:
     """Run the analysis on the processed data, save the figures and log everything in MLflow."""
-    from src.models.tracking import init_mlflow, log_run
+    from src.models.tracking import init_mlflow, log_run, save_metrics
 
     cfg = load_config()
     path = get_path("processed_data", cfg)
@@ -409,6 +409,7 @@ def main() -> None:
     for name, figure in figures.items():
         figure.savefig(figures_dir / f"{name}.png", dpi=150)
 
+    save_metrics("unsupervised", results["metrics"], cfg)
     u = cfg["unsupervised"]
     init_mlflow(cfg)
     run_id = log_run(

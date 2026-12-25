@@ -68,14 +68,14 @@ C-logistic_regression:
   params:
     classifier__C: 0.0275414392133203
     classifier__l1_ratio: 1.0
-  default_cv: 0.5997577598075446
+  default_cv: 0.5996792661188645
   tuned_cv: 0.7164039954784575
   tuned_cv_std: 0.024267699117250182
   train_auc: 0.7541769905213159
-  check_default: 0.5969757991198451
+  check_default: 0.5969394436956847
   check_tuned: 0.7161317763961955
-  check_gain: 0.11915597727635029
-  check_gain_std: 0.03205338602387092
+  check_gain: 0.11919233270051059
+  check_gain_std: 0.03197881814038103
   folds_improved: 15
   n_folds: 15
   candidates: 55
@@ -84,14 +84,14 @@ C-pca_logistic_regression:
     classifier__C: 0.024850087680958116
     classifier__l1_ratio: 0.0
     pca__genes__n_components: 10
-  default_cv: 0.5996595568308625
+  default_cv: 0.5996693129284234
   tuned_cv: 0.7251585365853658
   tuned_cv_std: 0.03186880396545726
   train_auc: 0.7707863474065961
-  check_default: 0.5970081643793265
+  check_default: 0.5969655802404727
   check_tuned: 0.7279876382186282
-  check_gain: 0.13097947383930164
-  check_gain_std: 0.040661815476371155
+  check_gain: 0.13102205797815555
+  check_gain_std: 0.04066203245214163
   folds_improved: 15
   n_folds: 15
   candidates: 55

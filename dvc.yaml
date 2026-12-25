@@ -1,0 +1,251 @@
+# The whole project, from the raw file to the numbers of the interface.
+#
+#   dvc repro            run the stages whose inputs changed, and only them
+#   dvc dag              draw the graph
+#   dvc metrics show     results of each stage
+#
+# There is no "featurize" stage: the preprocessing is fitted inside the scikit-learn Pipeline, on the
+# training folds only. Features saved in a file before the split would leak the validation patients.
+#
+# params = the sections of configs/config.yaml that the stage reads: changing the port of the API does
+# not train the models again. cache: false = small text file, kept in Git; the other outputs go to lakeFS.
+
+stages:
+  prepare:
+    desc: Phase 4 - check and clean the raw table
+    cmd: python -m src.data.make_dataset
+    deps:
+      - data/raw/METABRIC_RNA_Mutation.csv
+      - src/config.py
+      - src/data
+      - src/features/build_features.py
+    params:
+      - configs/config.yaml:
+          - data
+          - features
+    outs:
+      - data/processed/metabric_clean.csv
+
+  train:
+    desc: Phase 5 - 6 models on 2 feature sets, cross-validated
+    cmd: python -m src.models.train
+    deps:
+      - data/processed/metabric_clean.csv
+      - src/config.py
+      - src/data
+      - src/features
+      - src/models/tracking.py
+      - src/models/train.py
+      - src/models/unsupervised.py
+    params:
+      - configs/config.yaml:
+          - project.seed
+          - data
+          - features
+          - split
+          - cv
+          - scoring
+          - models
+    outs:
+      - models/baseline.joblib
+    metrics:
+      - report/metrics/baseline.json:
+          cache: false
+
+  evaluate:
+    desc: Phase 6 - out-of-fold errors, curves and thresholds
+    cmd: python -m src.models.evaluate
+    deps:
+      - data/raw/METABRIC_RNA_Mutation.csv      # follow-up time, only used to explain the errors
+      - data/processed/metabric_clean.csv
+      - src/config.py
+      - src/data
+      - src/features
+      - src/models/evaluate.py
+      - src/models/tracking.py
+      - src/models/train.py
+      - src/models/unsupervised.py
+    params:
+      - configs/config.yaml:
+          - project.seed
+          - data
+          - features
+          - split
+          - cv
+          - models
+          - evaluation
+    outs:
+      - report/figures/6_1_confusion_matrices.png
+      - report/figures/6_2_roc_pr_curves.png
+      - report/figures/6_3_overfitting.png
+      - report/figures/6_4_threshold.png
+      - report/figures/6_5_score_distribution.png
+    metrics:
+      - report/metrics/evaluation.json:
+          cache: false
+
+  tune:
+    desc: Phase 7 - random search then grid search (up to 30 minutes)
+    cmd: python -m src.models.tune
+    deps:
+      - data/processed/metabric_clean.csv
+      - src/config.py
+      - src/data
+      - src/features
+      - src/models/evaluate.py
+      - src/models/tracking.py
+      - src/models/train.py
+      - src/models/tune.py
+      - src/models/unsupervised.py
+    params:
+      - configs/config.yaml:
+          - project.seed
+          - data
+          - features
+          - split
+          - cv
+          - scoring
+          - models
+          - tuning
+    outs:
+      - configs/best_params.yaml:
+          cache: false
+      - report/figures/7_1_before_after.png
+      - report/figures/7_2_validation_curves.png
+
+  select:
+    desc: Phase 8 - final model, then the test set
+    cmd: python -m src.models.selection
+    deps:
+      - configs/best_params.yaml
+      - data/processed/metabric_clean.csv
+      - src/config.py
+      - src/data
+      - src/features
+      - src/models/evaluate.py
+      - src/models/selection.py
+      - src/models/tracking.py
+      - src/models/train.py
+      - src/models/tune.py
+      - src/models/unsupervised.py
+    params:
+      - configs/config.yaml:
+          - project.seed
+          - data
+          - features
+          - split
+          - cv
+          - models
+          - evaluation.target_recall
+          - tuning.searches
+          - selection
+          - interpretation.centre_column
+    outs:
+      - configs/final_model.yaml:
+          cache: false
+      - models/final_model.joblib
+      - report/figures/8_1_test_auc.png
+      - report/figures/8_2_final_model.png
+    metrics:
+      - report/metrics/test.json:
+          cache: false
+
+  interpret:
+    desc: Phase 9 - coefficients, permutation importance, partial dependence, genes
+    cmd: python -m src.models.interpretation
+    deps:
+      - configs/best_params.yaml
+      - configs/final_model.yaml
+      - data/processed/metabric_clean.csv
+      - src/config.py
+      - src/data
+      - src/features
+      - src/models/evaluate.py
+      - src/models/interpretation.py
+      - src/models/selection.py
+      - src/models/tracking.py
+      - src/models/train.py
+      - src/models/tune.py
+      - src/models/unsupervised.py
+    params:
+      - configs/config.yaml:
+          - project.seed
+          - data
+          - features
+          - split
+          - cv
+          - scoring
+          - models.logistic_regression
+          - tuning.searches
+          - interpretation
+    outs:
+      - report/figures/9_1_coefficients.png
+      - report/figures/9_2_permutation_importance.png
+      - report/figures/9_3_partial_dependence.png
+      - report/figures/9_4_genes.png
+    metrics:
+      - report/metrics/interpretation.json:
+          cache: false
+
+  unsupervised:
+    desc: Phase 10 - PCA, K-means and DBSCAN on the 489 genes
+    cmd: python -m src.models.unsupervised
+    deps:
+      - data/processed/metabric_clean.csv
+      - src/config.py
+      - src/models/tracking.py
+      - src/models/unsupervised.py
+    params:
+      - configs/config.yaml:
+          - project.seed
+          - data
+          - features
+          - unsupervised
+    outs:
+      - report/figures/10_1_pca_scree.png
+      - report/figures/10_2_pca_by_outcome.png
+      - report/figures/10_3_pca_by_pam50.png
+      - report/figures/10_4_kmeans_scan.png
+      - report/figures/10_5_kmeans_clusters.png
+      - report/figures/10_6_kmeans_vs_pam50.png
+      - report/figures/10_7_k_distance.png
+      - report/figures/10_8_dbscan_noise.png
+    metrics:
+      - report/metrics/unsupervised.json:
+          cache: false
+
+  interface:
+    desc: Numbers shown by the React interface (then run `npm run build` in frontend/)
+    cmd: python -m src.api.reference
+    deps:
+      - configs/best_params.yaml
+      - configs/final_model.yaml
+      - data/processed/metabric_clean.csv
+      - src/api/reference.py
+      - src/config.py
+      - src/data
+      - src/features
+      - src/models/evaluate.py
+      - src/models/interpretation.py
+      - src/models/predict.py
+      - src/models/selection.py
+      - src/models/tracking.py
+      - src/models/train.py
+      - src/models/tune.py
+      - src/models/unsupervised.py
+    params:
+      - configs/config.yaml:
+          - project.seed
+          - data
+          - features
+          - split
+          - cv
+          - models.logistic_regression
+          - tuning.searches
+          - selection.n_bootstrap
+          - interpretation.centre_column
+          - api.histogram_bins
+          - api.npi_size_factor_official
+    outs:
+      - frontend/src/data/reference.json:
+          cache: false

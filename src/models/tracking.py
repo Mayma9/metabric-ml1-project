@@ -1,4 +1,4 @@
-"""Experiment tracking with MLflow.
+"""Experiment tracking with MLflow, and metric files for DVC.
 
 Runs are written to a local SQLite store (`mlflow.local_store` in configs/config.yaml,
 `mlflow.db` at the project root). If the standard MLFLOW_TRACKING_URI variable is set,
@@ -11,13 +11,15 @@ Command line:
 
 from __future__ import annotations
 
+import json
 import os
+from pathlib import Path
 from typing import Any
 
 import mlflow
 from matplotlib.figure import Figure
 
-from src.config import PROJECT_ROOT, load_config
+from src.config import PROJECT_ROOT, get_path, load_config
 
 TRACKING_URI_VARIABLE = "MLFLOW_TRACKING_URI"
 
@@ -41,6 +43,25 @@ def init_mlflow(config: dict[str, Any] | None = None) -> str:
     mlflow.set_tracking_uri(get_tracking_uri(config))
     experiment = mlflow.set_experiment(config["mlflow"]["experiment_name"])
     return experiment.experiment_id
+
+
+def save_metrics(name: str, metrics: dict[str, Any], config: dict[str, Any] | None = None) -> Path:
+    """Write the main numbers of a stage in <metrics_dir>/<name>.json, committed in Git.
+
+    MLflow keeps every run on this computer; these files keep the numbers of each Git version, so
+    `dvc metrics diff` can compare two versions. Four decimals: enough to read, and not sensitive to
+    the last digits, which change from one computer to another.
+    """
+    path = get_path("metrics_dir", config) / f"{name}.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(_rounded(metrics), indent=2) + "\n", encoding="utf-8", newline="\n")
+    return path
+
+
+def _rounded(value: Any) -> Any:
+    if isinstance(value, dict):
+        return {str(key): _rounded(item) for key, item in value.items()}
+    return value if isinstance(value, (int, str)) else round(float(value), 4) + 0.0     # no "-0.0"
 
 
 def log_run(
