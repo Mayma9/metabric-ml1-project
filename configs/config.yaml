@@ -180,6 +180,15 @@ selection:                      # Phase 8
     - [C-pca_logistic_regression, B-logistic_regression]
     - [C-pca_logistic_regression, NPI alone]
 
+interpretation:                 # Phase 9, on the training set
+  n_bootstrap: 100              # refits used to measure the stability of the coefficients
+  n_repeats: 10                 # shuffles per column and per fold (permutation importance)
+  n_top: 10
+  n_coefficients: 15
+  gene_model: C-logistic_regression               # its L1 penalty selects a few genes
+  pdp_features: [nottingham_prognostic_index, lymph_nodes_examined_positive, pam50_+_claudin-low_subtype]
+  centre_column: cohort
+
 mlflow:
   experiment_name: prognogen
   local_store: mlflow.db        # local SQLite tracking store (MLFLOW_TRACKING_URI overrides it)

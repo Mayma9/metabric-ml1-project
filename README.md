@@ -56,6 +56,7 @@ metabric-ml1-project/
 |   |   |-- evaluate.py       # Phase 6: confusion matrices, curves, overfitting, threshold, errors
 |   |   |-- tune.py           # Phase 7: random + grid search, writes configs/best_params.yaml
 |   |   |-- selection.py      # Phase 8: final model, test set, MLflow Model Registry
+|   |   |-- interpretation.py # Phase 9: coefficients, permutation importance, partial dependence, genes
 |   |   |-- unsupervised.py   # Phase 10: PCA, K-means and DBSCAN on the gene expression
 |   |-- api/                  # FastAPI serving
 |-- tests/                    # Pytest suite (one file per module)
@@ -160,6 +161,12 @@ python -m src.models.selection   # chooses the model with cross-validation, then
 ```
 
 The fitted pipeline is saved in `models/final_model.joblib` and registered in MLflow as `prognogen-final`.
+
+### Interpretation (Phase 9)
+
+```bash
+python -m src.models.interpretation   # what the final model learned; figures in report/figures
+```
 
 ### Unsupervised analysis (Phase 10)
 
