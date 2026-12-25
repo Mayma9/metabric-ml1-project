@@ -32,3 +32,6 @@ report/figures/
 
 # Fitted pipelines (recreated by src/models/train.py)
 models/*.joblib
+
+# Zip of a release (scripts/package.py), attached to the GitHub release
+metabric-ml1-project-v*.zip

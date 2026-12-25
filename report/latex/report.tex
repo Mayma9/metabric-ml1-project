@@ -190,7 +190,7 @@ For the final choice we applied the \textbf{one-standard-error rule}~\cite{hasti
 
 \subsection{Implementation}
 
-The code is organised as a Python package with unit tests, run automatically on GitHub at each change. The data are versioned with DVC and the experiments are recorded in MLflow. The final model is served by a small web API (FastAPI) that checks the inputs and returns the risk score, the risk group and the variables that explain the score.
+The code is organised as a Python package with unit tests, run automatically on GitHub at each change. The data are versioned with DVC and the experiments are recorded in MLflow. The final model is served by a small web API (FastAPI), with a React interface, that checks the inputs and returns the risk score, the risk group and the variables that explain the score.
 
 % ------------------------------------------------------------------ 4
 \section{Results and analysis}
@@ -274,14 +274,14 @@ With the genomic summaries & 0.717 & 0.728 \\
 \end{table}
 
 
-The genomic information is thus useful, but a few subtypes already contain most of it. Volkmann et al.~\cite{volkmann} reached a similar conclusion on other breast-cancer data: the added value of the genes shrinks as more clinical information is included. On METABRIC, Neapolitan and Jiang~\cite{neapolitan} measured gains of the same order with 16,384 genes, for example a concordance index of 0.720 instead of 0.714 at 5 years. They did find them significant, so a larger gene panel than ours could still bring something.
+The genomic information is thus useful, but a few subtypes already contain most of it. Volkmann et al.~\cite{volkmann} reached a similar conclusion on other breast-cancer data: the added value of the genes shrinks as more clinical information is included. On METABRIC, Neapolitan and Jiang~\cite{neapolitan} measured gains of the same order with 16,384 genes, for example a concordance index of 0.720 instead of 0.714 at 5 years. These gains were significant, so a larger gene panel could still help.
 
 \subsection{Interpretation of the final model}
 
 The model relies first on variables that make medical sense (Figure~\ref{fig:interpretation}). A high NPI and many positive lymph nodes raise the score, and the Luminal A subtype, known for its good prognosis, lowers it. Two variables need caution.
 \begin{itemize}
 \item \textbf{Chemotherapy raises the score, but it is not harmful.} It is given to the patients with the most aggressive tumours. The model describes an association, not a cause.
-\item \textbf{The cohort} is the group in which the patient was recruited, not a property of the tumour. It is the second most important variable, and a new patient has no cohort. If we hide it, the ROC-AUC falls to 0.702 in cross-validation and to 0.686 on the test set. This is the performance to expect on new patients. We saw this after opening the test set, so we report it instead of changing the model.
+\item \textbf{The cohort} is the group in which the patient was recruited, not a property of the tumour. It is the second most important variable, and a new patient has no cohort. If we hide it, the ROC-AUC falls to 0.702 in cross-validation and to 0.686 on the test set. For a new patient, the gain over the official NPI is then only 0.013 ($-0.022$ to 0.049), so it is not proven. We saw this after opening the test set, so we report it instead of changing the model.
 \end{itemize}
 
 \begin{figure}[!htb]
@@ -294,7 +294,7 @@ The model relies first on variables that make medical sense (Figure~\ref{fig:int
 
 \subsection{Unsupervised analysis}
 
-We applied PCA, K-means and DBSCAN to the 489 genes, without the target. The first two components keep only 14.7\% of the variance, but the second one has a clear meaning: it opposes hormone-related genes (GATA3, BCL2) to cell-division genes (CCNE1, AURKA). It separates the Luminal A tumours from the Basal ones (Figure~\ref{fig:pca}a). The outcomes, on the other hand, overlap everywhere (Figure~\ref{fig:pca}b), which helps to explain why no model goes very high.
+We applied PCA, K-means and DBSCAN to the 489 genes, without the target. The first two components keep only 14.7\% of the variance, but the second one has a clear meaning: it opposes hormone-related genes (GATA3, BCL2) to cell-division genes (CCNE1, AURKA). It separates the Luminal A tumours from the Basal ones (Figure~\ref{fig:pca}a). The outcomes overlap everywhere (Figure~\ref{fig:pca}b), which helps to explain why no model goes very high.
 
 \begin{figure}[!htb]
 \centering
@@ -315,13 +315,13 @@ A simple model that combines clinical variables and molecular subtypes predicts 
 \begin{itemize}
 \item \textbf{Time is ignored.} The patients were followed for different durations and some died of another cause. A classifier cannot take this into account.
 \item \textbf{The model is not purely clinical.} The PAM50 subtype and the integrative cluster require a molecular test. Without the genomic summaries, the ROC-AUC is 0.700 in cross-validation.
-\item \textbf{There is no external validation,} and part of the performance depends on the cohort.
+\item \textbf{There is no external validation,} and without the cohort the gain over the NPI is not proven.
 \item \textbf{The performance is uneven.} Late deaths, frequent in Luminal A, are often missed.
 \item \textbf{The score is not a probability}, because the class weights raise it.
 \item \textbf{The exploratory analysis used all the patients}, test set included. It influenced the proliferation genes, which the final model does not use.
 \end{itemize}
 
-With more time, our first step would be survival analysis (Cox model, random survival forest), which uses the follow-up time. We would then train the model without the cohort, calibrate its scores and test it on patients from another hospital.
+With more time, we would start with survival analysis (Cox model, random survival forest), which uses the follow-up time, then train the model without the cohort, calibrate its scores and test it on patients from another hospital.
 
 % ------------------------------------------------------------------ references
 \begin{thebibliography}{99}\small\setlength{\itemsep}{2pt}\setlength{\parsep}{0pt}\setlength{\parskip}{0pt}

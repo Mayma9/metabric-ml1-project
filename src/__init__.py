@@ -6,4 +6,4 @@ import os
 # Windows, which sometimes fails. Notebooks set their own backend first, so they are not affected.
 os.environ.setdefault("MPLBACKEND", "Agg")
 
-__version__ = "0.1.0"
+__version__ = "1.0.0"

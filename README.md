@@ -1,36 +1,90 @@
-# From genes to prognosis: predicting breast-cancer mortality from clinical and genomic data (METABRIC)
+# PrognoGen: from genes to prognosis
 
-Machine Learning 1 capstone project — Tek-Up, ING-4 SDIA, Semester 7, 2026–2027
-Instructor: Dr. Haythem Ghazouani
+[![CI](https://github.com/Mayma9/metabric-ml1-project/actions/workflows/ci.yml/badge.svg)](https://github.com/Mayma9/metabric-ml1-project/actions/workflows/ci.yml)
 
-## Team: PrognoGen
+Predicting breast-cancer death from clinical and genomic data (METABRIC, 1,904 patients).
 
-- Oumaima Hafiane
-- Imen Hichri
+**Question.** Do gene expression and mutations predict breast-cancer death better than clinical data alone, and better than the Nottingham Prognostic Index (NPI) that oncologists already use?
 
-## Central question
+**Answer.** The clinical model does better than the NPI. Adding 489 genes and the mutations does not improve it. For a patient from outside METABRIC, the advantage over the official NPI is not proven.
 
-Do gene expression and mutations predict breast-cancer death better than clinical data alone, and better than the Nottingham Prognostic Index (NPI) that oncologists already use?
+![Interface: the risk group of a patient and her position among the training patients](docs/img/interface.png)
 
-- Task: binary classification
-- Target: `y = 1` if `death_from_cancer == "Died of Disease"`, else `0`
-- Methods: classical machine learning only (scikit-learn, XGBoost, LightGBM)
+## Results on the test set
 
-## Dataset
+381 patients, opened once, after the choice of the model. ROC-AUC: 0.5 = random ranking, 1 = perfect ranking.
 
-- File: `data/raw/METABRIC_RNA_Mutation.csv` (1,904 patients × 693 columns), versioned with DVC and stored in a lakeFS repository (see "Data versioning" below)
-- Downloaded from Kaggle: https://www.kaggle.com/datasets/raghadalharbi/breast-cancer-gene-expression-profiles-metabric
-- Original source: cBioPortal, study `brca_metabric` — https://www.cbioportal.org/study/summary?id=brca_metabric (ODbL licence)
-- Patients are de-identified.
+| Model | ROC-AUC | 95% interval |
+|---|---|---|
+| NPI alone (column of the dataset) | 0.657 | 0.598 to 0.716 |
+| **Logistic regression, 24 clinical columns (final model)** | **0.731** | 0.676 to 0.783 |
+| Logistic regression, clinical + genes (PCA) + mutations | 0.730 | 0.673 to 0.781 |
 
-References:
+| Comparison | Difference | 95% interval | Conclusion |
+|---|---|---|---|
+| Final model against the NPI column | +0.074 | +0.033 to +0.115 | better |
+| With genes against without genes | -0.001 | -0.030 to +0.030 | no gain |
+| Final model against the official NPI, for a new patient | +0.013 | -0.022 to +0.049 | not proven |
 
-- Curtis C. et al. (2012). The genomic and transcriptomic architecture of 2,000 breast tumours reveals novel subgroups. *Nature*, 486, 346–352.
-- Pereira B. et al. (2016). The somatic mutation profiles of 2,433 breast cancers refine their genomic and transcriptomic landscapes. *Nature Communications*, 7, 11479.
+- At the chosen threshold, the final model finds 102 of the 125 deaths, with 126 false alarms.
+- The NPI column of the dataset counts the tumour size 10 times less than the official formula. The last line uses the official formula, on the 362 test patients who have all three values.
+- A new patient belongs to none of the METABRIC cohorts. Without this information, the ROC-AUC of the final model falls from 0.731 to 0.686.
+
+## Quick start
+
+Needs Python 3.12 or later (tested with 3.13).
+
+1. Download `metabric-ml1-project-v1.0.0.zip` from the [release page](https://github.com/Mayma9/metabric-ml1-project/releases) and unzip it. It contains the code, the data and the final model.
+2. In the unzipped folder:
+
+```bash
+python -m venv ml_project_env
+ml_project_env\Scripts\activate          # macOS / Linux: source ml_project_env/bin/activate
+pip install -r requirements.txt
+python -m src.api                        # then open http://127.0.0.1:8001
+```
+
+**The notebook to read** is `notebooks/04_final_pipeline.ipynb`: the whole project, section by section. In VS Code, select the `ml_project_env` kernel and choose *Restart Kernel and Run All* (about 5 minutes).
+
+A clone of the repository has no data: Git keeps only its fingerprint (DVC). Take `data/` and `models/` from the zip, or download the CSV from Kaggle into `data/raw/` and run `dvc repro`.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    git[(Git + GitHub<br/>code, settings, metrics<br/>tested by GitHub Actions)] --> training
+    subgraph versions[Versions]
+        lakefs[(lakeFS<br/>data, models, figures)]
+        mlflow[(MLflow<br/>experiments)]
+    end
+    subgraph training[Training: dvc repro]
+        raw[METABRIC CSV] --> prepare[clean and check] --> models[train, tune, select]
+        models --> final[final_model.joblib]
+    end
+    subgraph serving[Use: python -m src.api]
+        api[FastAPI + Pydantic] --> react[React interface]
+    end
+    final --> api
+    training -. dvc push .-> lakefs
+    training -. each run .-> mlflow
+```
+
+The training and the use of the model share one file: the fitted scikit-learn Pipeline, preprocessing included. The API never trains. Details, diagrams and design choices: [docs/architecture.md](docs/architecture.md).
+
+## Commands
+
+| Command | Role |
+|---|---|
+| `dvc repro` | Runs the stages whose inputs changed, from the raw data to the interface |
+| `python -m src.api` | Interface at http://127.0.0.1:8001, Swagger at http://127.0.0.1:8001/docs |
+| `mlflow ui --backend-store-uri sqlite:///mlflow.db` | Experiments at http://127.0.0.1:5000 |
+| `pytest` | Test suite |
+
+Each script, the data storage and the interface are explained in the [user guide](docs/guide.md).
 
 ## Project structure
 
-Cookiecutter-style layout: every path and setting lives in `configs/config.yaml`, and `src/` is a Python package whose scripts run from the command line or can be imported by the API.
+Every path and setting is in `configs/config.yaml`. The scripts of `src/` run from the command line and are also imported by the API and the notebook.
 
 ```
 metabric-ml1-project/
@@ -61,7 +115,8 @@ metabric-ml1-project/
 |   |   |-- unsupervised.py   # Phase 10: PCA, K-means and DBSCAN on the gene expression
 |   |-- api/                  # FastAPI serving, and the numbers shown by the interface (reference.py)
 |-- frontend/                 # React interface (Vite): src/ = the code, dist/ = the built version served by the API
-|-- docs/adr/                 # Architecture decisions
+|-- docs/                     # architecture.md, guide.md (all the commands), adr/ (decisions)
+|-- scripts/package.py        # Builds the zip of a release: code, data and final model
 |-- tests/                    # Pytest suite (one file per module)
 |-- report/                   # report.pdf, slides.pdf; metrics/ = main numbers of each stage
 |-- dvc.yaml                  # The pipeline: 8 stages from the raw data to the interface
@@ -71,208 +126,21 @@ metabric-ml1-project/
 |-- README.md
 ```
 
-## How to run
+## Limits
 
-Requires Python 3.10 or later.
+- **Follow-up time.** Living patients were followed for different durations, and other causes of death compete with breast cancer. A classifier ignores both; survival analysis is the next step.
+- **No external validation.** All the patients come from METABRIC.
+- **The score ranks patients; it is not a probability.** The interface shows the observed death rate of the risk group instead.
+- **Associations, not causes.** Treated patients have a higher score because their cancer was more serious.
 
-```bash
-# 1. Clone the repository
-git clone https://github.com/Mayma9/metabric-ml1-project.git
-cd metabric-ml1-project
+Student project, not a medical device.
 
-# 2. Create and activate a virtual environment
-python -m venv ml_project_env
-# Windows:
-ml_project_env\Scripts\activate
-# macOS / Linux:
-source ml_project_env/bin/activate
+## Data and references
 
-# 3. Install dependencies
-pip install -r requirements.txt
+- Dataset: [Kaggle](https://www.kaggle.com/datasets/raghadalharbi/breast-cancer-gene-expression-profiles-metabric), from the cBioPortal study [brca_metabric](https://www.cbioportal.org/study/summary?id=brca_metabric) (ODbL licence). Patients are de-identified.
+- Curtis C. et al. (2012). The genomic and transcriptomic architecture of 2,000 breast tumours reveals novel subgroups. *Nature*, 486, 346–352.
+- Pereira B. et al. (2016). The somatic mutation profiles of 2,433 breast cancers refine their genomic and transcriptomic landscapes. *Nature Communications*, 7, 11479.
 
-# 4. Download the data and the trained models (versioned with DVC, stored in lakeFS: see "Data versioning" below)
-dvc pull
-```
+## Team
 
-### Data versioning (DVC + lakeFS)
-
-The raw data, the cleaned data, the models and the figures are tracked by DVC: Git stores only their MD5 hash and size (in the `.dvc` file of the raw data and in `dvc.lock`), and the files themselves are pushed to a lakeFS repository. lakeFS exposes an S3-compatible API, so DVC uses it as an S3 remote: `s3://metabric/main/dvcstore` means lakeFS repository `metabric`, branch `main`, folder `dvcstore`.
-
-1. Start the lakeFS server and keep this terminal open:
-
-```bash
-python -m lakefs.quickstart    # the first run downloads lakeFS; UI at http://127.0.0.1:8000
-```
-
-2. In the lakeFS UI, create the repository `metabric` (storage namespace `local://metabric`, default branch `main`).
-3. Give DVC the lakeFS keys shown when lakeFS starts. They go to `.dvc/config.local`, which is never committed:
-
-```bash
-dvc remote modify --local lakefs access_key_id <ACCESS_KEY_ID>
-dvc remote modify --local lakefs secret_access_key <SECRET_ACCESS_KEY>
-```
-
-4. `dvc push` uploads the data and `dvc pull` downloads it. After a push, click **Commit** in lakeFS to record the new data version.
-
-The lakeFS server runs locally, so each team member runs their own. `dvc status` checks that the local files match the versions recorded in Git.
-
-Check the setup and run the tests:
-
-```bash
-python -m src.config      # prints the configuration summary
-pytest                    # runs the test suite
-ruff check src tests      # lint
-```
-
-### The whole pipeline (DVC)
-
-```bash
-dvc repro                        # runs the stages whose inputs changed, in the right order
-dvc status                       # what would run, and why
-dvc metrics show report/metrics/test.json
-dvc metrics diff main            # results of this branch against main
-```
-
-```mermaid
-flowchart LR
-    raw[(raw CSV)] --> prepare --> clean[(clean CSV)]
-    clean --> train
-    clean --> evaluate
-    raw --> evaluate
-    clean --> tune --> select
-    clean --> select
-    clean --> unsupervised
-    select --> interpret
-    select --> interface
-    tune --> interpret
-    tune --> interface
-```
-
-`dvc.yaml` declares, for each stage, its command, its scripts, its input files and the sections of `configs/config.yaml` that it reads. `dvc.lock` records the hash of all of them after a run. When nothing changed, `dvc repro` takes one second; a full run takes up to 35 minutes, almost all of it in `tune`. The commands of the sections below still work one by one.
-
-- **No "featurize" stage.** The preprocessing is fitted inside the scikit-learn Pipeline, on the training folds only. Features written to a file before the split would leak information from the validation patients.
-- **Results in Git.** Each stage writes its main numbers in `report/metrics/`, so a pull request shows how the results move.
-- **After a change that cannot affect a result** (a comment, a print), `dvc commit <stage>` accepts the new script without running the stage.
-- **MLflow.** A skipped stage adds no MLflow run: nothing new was computed.
-
-### Reproducibility
-
-`tests/test_reproducibility.py` checks that running the project twice gives the same results.
-
-| Question | How it is tested |
-|---|---|
-| Same computer, two runs? | Two separate Python processes go from the raw file to the scores of the 6 models: same data file, same scores (tolerance 1e-10) |
-| Is every random step controlled? | Each model has the seed of `configs/config.yaml`; no script in `src/` draws random numbers without a seed |
-| Does a prediction change the model? | The API is called with training forbidden; the model is identical before and after |
-| Another computer? | The final model is trained again and compared with `report/metrics/test.json` (tolerance 0.001). Needs the data, so it is skipped on GitHub Actions |
-
-Windows and Linux round the last digits differently, which is why two computers are compared with a tolerance. `requirements.txt` gives the exact version of each library, because a new version can change a result with the same code and the same seed.
-
-### Experiment tracking (MLflow)
-
-Every training run is logged with MLflow (parameters, metrics, tags) to a local SQLite store, `mlflow.db`, at the project root. It is not committed: the runs can be recreated at any time because the code, the data (DVC) and the seed are versioned.
-
-```bash
-python -m src.models.tracking                       # logs a "setup-check" run
-mlflow ui --backend-store-uri sqlite:///mlflow.db   # opens the MLflow UI at http://127.0.0.1:5000
-```
-
-### Training the baseline models (Phase 5)
-
-```bash
-python -m src.models.train                                        # all models, feature sets B and C
-python -m src.models.train --sets B --models logistic_regression  # a quick run
-```
-
-Each model is one MLflow run. The best pipeline is saved in `models/baseline.joblib` (tracked by DVC, not by Git).
-
-### Evaluation (Phase 6)
-
-```bash
-python -m src.models.evaluate   # out-of-fold evaluation of the 12 baselines, figures in report/figures, MLflow run
-```
-
-The test set is not used here: it is kept for the final model.
-
-### Hyperparameter tuning (Phase 7)
-
-```bash
-python -m src.models.tune                                   # 6 searches (up to 30 minutes, LightGBM is the slowest)
-python -m src.models.tune --searches B-logistic_regression  # a single one (under 1 minute)
-```
-
-The best settings are written in `configs/best_params.yaml`, so the next phases do not search again.
-
-### Final model (Phase 8)
-
-```bash
-python -m src.models.selection   # chooses the model with cross-validation, then scores it on the test set
-```
-
-The fitted pipeline is saved in `models/final_model.joblib` and registered in MLflow as `prognogen-final`.
-
-### Interpretation (Phase 9)
-
-```bash
-python -m src.models.interpretation   # what the final model learned; figures in report/figures
-```
-
-### Final notebook
-
-`notebooks/04_final_pipeline.ipynb` is the complete project in one notebook (sections 1 to 10 of the guide and a conclusion). It runs from top to bottom with *Restart Kernel & Run All* in about 5 minutes, and needs only `data/raw/METABRIC_RNA_Mutation.csv`.
-
-### Report
-
-`report/report.pdf` is the summary report (8 pages). Its source is in `report/latex/`: `python report/latex/make_figures.py` redraws the figures from the data and the functions of `src/`, then `latexmk -pdf report.tex` builds the PDF.
-
-### API (FastAPI)
-
-```bash
-python -m src.api   # needs models/final_model.joblib: run `python -m src.models.selection` once before
-```
-
-Swagger page: http://127.0.0.1:8001/docs
-
-| Endpoint | Role |
-|---|---|
-| `GET /health` | Is the API running and the model loaded? |
-| `POST /predict` | Risk score, risk group and explanation of one patient |
-| `POST /predict_batch` | The same for up to 1,000 patients |
-
-The inputs are checked by Pydantic v2 (`src/api/schemas.py`). The API computes the NPI itself: in the METABRIC table, the tumour size counts 10 times less than in the official formula, so a real NPI typed by a user would be on the wrong scale. A new patient comes from none of the 5 METABRIC centres, so she gets a threshold and risk groups measured with the centre hidden (cross-validated ROC-AUC 0.702 instead of 0.719). Student research project, not a medical device.
-
-### Interface (React)
-
-```bash
-python -m src.api      # then open http://127.0.0.1:8001
-```
-
-Node.js is not needed to use the interface: FastAPI serves the built version (`frontend/dist`). See [ADR 1](docs/adr/0001-serve-the-interface-from-fastapi.md).
-
-| Page | Content |
-|---|---|
-| One patient | Form, risk group with the observed death rate, position among the 1,521 training patients, explanation, NPI |
-| Several patients | Ranks the patients of a CSV file (`/predict_batch`), and exports the results |
-| The model | Test results and limits |
-
-To change the interface (Node.js 22.12 or later):
-
-```bash
-cd frontend
-npm install
-npm run dev            # http://localhost:5173, updated at each save (the API must be running)
-npm test               # Vitest
-npm run build          # writes dist/, to commit with the change
-```
-
-`python -m src.api.reference` rewrites `frontend/src/data/reference.json` (counts and test results shown on the pages). Run it, then `npm run build`, when the final model changes.
-
-For a new patient (cohort unknown), the model is close to the official NPI: ROC-AUC 0.693 against 0.680 on the 362 test patients who have an NPI, a gain of 0.013 with a 95% interval from -0.022 to 0.049. The interface says so on the page "The model".
-
-### Unsupervised analysis (Phase 10)
-
-```bash
-python -m src.models.unsupervised   # prints the results, saves the figures in report/figures, logs an MLflow run
-```
-
-Then open `notebooks/04_final_pipeline.ipynb` in VS Code, select the `ml_project_env` kernel, and choose **Restart Kernel and Run All**. All random seeds are set to 42.
+PrognoGen: Oumaima Hafiane and Imen Hichri. Machine Learning 1 capstone project, TEK-UP, ING-4 SDIA, 2026-2027. Instructor: Dr. Haythem Ghazouani. Report: [report.pdf](report/report.pdf). Slides: [slides.pdf](report/slides.pdf).
