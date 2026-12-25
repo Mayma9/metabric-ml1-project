@@ -59,7 +59,9 @@ metabric-ml1-project/
 |   |   |-- interpretation.py # Phase 9: coefficients, permutation importance, partial dependence, genes
 |   |   |-- predict.py        # Inference: patient data -> risk score, risk group, explanation
 |   |   |-- unsupervised.py   # Phase 10: PCA, K-means and DBSCAN on the gene expression
-|   |-- api/                  # FastAPI serving
+|   |-- api/                  # FastAPI serving, and the numbers shown by the interface (reference.py)
+|-- frontend/                 # React interface (Vite): src/ = the code, dist/ = the built version served by the API
+|-- docs/adr/                 # Architecture decisions
 |-- tests/                    # Pytest suite (one file per module)
 |-- report/                   # report.pdf, slides.pdf
 |-- pyproject.toml            # pytest and ruff settings
@@ -192,6 +194,34 @@ Swagger page: http://127.0.0.1:8001/docs
 | `POST /predict_batch` | The same for up to 1,000 patients |
 
 The inputs are checked by Pydantic v2 (`src/api/schemas.py`). The API computes the NPI itself: in the METABRIC table, the tumour size counts 10 times less than in the official formula, so a real NPI typed by a user would be on the wrong scale. A new patient comes from none of the 5 METABRIC centres, so she gets a threshold and risk groups measured with the centre hidden (cross-validated ROC-AUC 0.702 instead of 0.719). Student research project, not a medical device.
+
+### Interface (React)
+
+```bash
+python -m src.api      # then open http://127.0.0.1:8001
+```
+
+Node.js is not needed to use the interface: FastAPI serves the built version (`frontend/dist`). See [ADR 1](docs/adr/0001-serve-the-interface-from-fastapi.md).
+
+| Page | Content |
+|---|---|
+| One patient | Form, risk group with the observed death rate, position among the 1,521 training patients, explanation, NPI |
+| Several patients | Ranks the patients of a CSV file (`/predict_batch`), and exports the results |
+| The model | Test results and limits |
+
+To change the interface (Node.js 22.12 or later):
+
+```bash
+cd frontend
+npm install
+npm run dev            # http://localhost:5173, updated at each save (the API must be running)
+npm test               # Vitest
+npm run build          # writes dist/, to commit with the change
+```
+
+`python -m src.api.reference` rewrites `frontend/src/data/reference.json` (counts and test results shown on the pages). Run it, then `npm run build`, when the final model changes.
+
+For a new patient (cohort unknown), the model is close to the official NPI: ROC-AUC 0.693 against 0.680 on the 362 test patients who have an NPI, a gain of 0.013 with a 95% interval from -0.022 to 0.049. The interface says so on the page "The model".
 
 ### Unsupervised analysis (Phase 10)
 
