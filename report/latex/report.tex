@@ -1,0 +1,341 @@
+\documentclass[11pt, a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[british]{babel}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{geometry}
+\geometry{top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage[table]{xcolor}
+\usepackage{parskip}
+\usepackage{amsmath}
+\usepackage[font=small, labelfont=bf, skip=7pt]{caption}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{tikz}
+\usetikzlibrary{positioning, arrows.meta, fit, backgrounds}
+\usepackage[hidelinks]{hyperref}
+\urlstyle{same}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:#1}}
+\graphicspath{{figures/}}
+\setlist{itemsep=2pt, parsep=0pt, topsep=2pt, leftmargin=1.4em}
+% space between paragraphs, and around the figures and the tables
+\setlength{\parskip}{5pt plus 1pt}
+\setlength{\textfloatsep}{16pt plus 2pt minus 2pt}
+\setlength{\floatsep}{16pt plus 2pt minus 2pt}
+\setlength{\intextsep}{14pt plus 2pt minus 2pt}
+% tables: shaded header, thin line between the rows
+\definecolor{head}{HTML}{DCE6F2}
+\definecolor{pick}{HTML}{E3F4EC}
+\definecolor{rowline}{HTML}{C4CAD2}
+\newcommand{\rowsep}{\arrayrulecolor{rowline}\specialrule{0.3pt}{0pt}{0pt}\arrayrulecolor{black}}
+\newcommand{\thead}[1]{\textbf{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{Z}{>{\centering\arraybackslash}X}
+\setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}
+\hypersetup{pdftitle={From Genes to Prognosis: Predicting Breast-Cancer Mortality},
+            pdfauthor={Oumaima Hafiane, Imen Hichri}}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small From Genes to Prognosis}
+\fancyhead[R]{\small Team PrognoGen}
+\fancyfoot[C]{\small\thepage}
+\setlength{\headheight}{14pt}
+
+\begin{document}
+
+% ------------------------------------------------------------------ title page
+\begin{titlepage}
+\centering
+\includegraphics[width=5.2cm]{tekup_logo}\par
+\vspace{0.4cm}
+{Department of Computer Science \& Artificial Intelligence\par}
+\vspace{1.7cm}
+{\large Machine Learning 1 --- Capstone Project Report\par}
+\vspace{0.7cm}
+\rule{\textwidth}{0.6pt}\par
+\vspace{0.5cm}
+{\LARGE\bfseries From Genes to Prognosis\par}
+\vspace{0.3cm}
+{\Large Predicting breast-cancer mortality from clinical\\[2pt] and genomic data (METABRIC)\par}
+\vspace{0.4cm}
+\rule{\textwidth}{0.6pt}\par
+\vspace{1.1cm}
+{\large\textbf{Team PrognoGen}\par}
+\vspace{0.2cm}
+{\large Oumaima Hafiane \quad\textbullet\quad Imen Hichri\par}
+\vspace{0.7cm}
+{Instructor: Dr.\ Haythem Ghazouani\par}
+{ING-4 SDIA --- Semester 7 --- Academic year 2026--2027\par}
+\vspace{1.4cm}
+\begin{minipage}{0.88\textwidth}
+\small
+\textbf{Abstract.} We ask whether gene expression and mutations improve the prediction of death from breast cancer, compared with clinical data alone and with the Nottingham Prognostic Index (NPI), a score used by oncologists. We work on 1,902 patients of the METABRIC study. Six families of models are compared with cross-validation, and the final model is tested once on 381 patients kept aside. A regularised Logistic Regression on 24 clinical variables, including the molecular subtype of the tumour, reaches a ROC-AUC of 0.731, against 0.657 for the NPI, and the difference is significant. Adding 489 genes and 25 mutations does not improve this score. The reason is that the molecular subtypes are themselves computed from genomic data: when we remove them, the genes improve the model in all 15 validation folds. The information of the genes is useful, but the subtypes already summarise most of it.
+\end{minipage}
+\vfill
+{December 2026\par}
+\end{titlepage}
+
+% ------------------------------------------------------------------ 1
+\section{Introduction}
+
+Breast cancer is the second most common cancer in the world, with about 2.4 million new cases and 694,000 deaths estimated for 2024~\cite{globocan}. After the diagnosis, doctors estimate the prognosis of each patient, because it guides the intensity of the treatment. One widely known tool is the Nottingham Prognostic Index~\cite{haybittle}, which combines three measurements:
+\begin{equation}
+\mathrm{NPI} = 0.2 \times \text{tumour size (cm)} + \text{grade (1--3)} + \text{lymph-node score (1--3)}.
+\label{eq:npi}
+\end{equation}
+
+Since the 2000s, the activity of thousands of genes can also be measured in a tumour. These measurements are richer, but also more expensive. This leads to our question: \textbf{do gene expression and mutations predict death from breast cancer better than clinical data alone, and better than the NPI?}
+
+We treat it as a binary classification problem: the target is 1 if the patient died of breast cancer and 0 otherwise. The possible users would be oncologists and researchers, but this is a student project, not a medical tool. The data come from METABRIC, a study of breast tumours from the United Kingdom and Canada~\cite{curtis,pereira}. We used the public version available on Kaggle~\cite{kaggle}, extracted from cBioPortal. The patients are de-identified.
+
+% ------------------------------------------------------------------ 2
+\section{Data and exploratory analysis}
+
+\subsection{The dataset}
+
+The raw file has 1,904 patients and 693 columns, without duplicates: 31 clinical columns, 489 gene-expression columns (z-scores) and 173 mutation columns. We removed one patient without a known outcome and one with a sarcoma, which is a different disease. Among the 1,902 patients left, \textbf{622 (32.7\%) died of breast cancer}. The other 1,280 were alive at the last follow-up or died of another cause.
+
+Four observations guided our choices.
+\begin{itemize}
+\item \textbf{Leakage.} The columns \texttt{overall\_survival} and \texttt{overall\_survival\_months} are only known after the outcome. The first one equals 1 for exactly the 801 living patients. Keeping them would give an excellent score and a useless model.
+\item \textbf{Missing values.} They concern only the clinical columns, mainly the tumour stage (26.3\%). As 42.6\% of the patients have at least one gap, deleting incomplete rows was not an option.
+\item \textbf{Extreme values.} Tumour size goes up to 182~mm (median 23) and the number of positive lymph nodes up to 45 (median 0). These values are medically possible and describe the most severe cases, so we kept them.
+\item \textbf{Class imbalance.} It is moderate (about 2 to 1), but enough to make accuracy misleading: always answering ``survived'' is right for 67\% of the patients.
+\end{itemize}
+
+\subsection{Main findings}
+
+Figure~\ref{fig:eda} summarises what we learned. The risk increases regularly with the tumour stage, from 23\% of deaths at stage 1 to 58\% at stage 3; the 9 patients at stage 4 are too few to conclude. The molecular subtype matters as well: 49\% of the patients of the Her2 subtype died of the disease, against 22\% for Luminal A.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.95\textwidth]{eda}
+\caption{Main results of the exploratory analysis (1,902 patients). Dashed line: overall death rate. Cl.-low: claudin-low. The groups of fewer than 7 patients are not shown.}
+\label{fig:eda}
+\end{figure}
+
+
+No single variable is a strong predictor. The NPI has the highest Spearman correlation with the target, and it is only 0.28. The best gene, AURKA, reaches 0.21. Most of the genes that are more active in patients who died, such as AURKA, CCNB1 and E2F2, take part in cell division, which is consistent with fast-growing tumours. Mutations are rare: only 3\% of the cells are non-zero, and 25 genes out of 173 are mutated in at least 5\% of the patients.
+
+Finally, several clinical variables overlap. The NPI is computed from the size, the grade and the lymph nodes, so it is strongly correlated with them (up to 0.73). This is one reason why we use regularised models.
+
+% ------------------------------------------------------------------ 3
+\section{Methodology}
+
+\subsection{Evaluation protocol}
+
+We kept 20\% of the patients as a test set, with the same proportion of deaths as in the training set. Every decision (models, hyperparameters, threshold) was taken by 5-fold cross-validation on the training set, and the test set was opened only at the end (Figure~\ref{fig:protocol}). All the random seeds are fixed to 42.
+
+\begin{figure}[!htb]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=2pt, align=center, font=\footnotesize, inner sep=4pt, minimum height=0.95cm},
+  arrow/.style={-{Stealth[length=2mm]}, semithick}, node distance=0.36cm]
+\node[box] (data) {1,902\\patients};
+\node[box, right=1.35cm of data] (b1) {Baselines\\6 models $\times$ 2 sets};
+\node[box, right=of b1] (b2) {Error analysis\\out-of-fold};
+\node[box, right=of b2] (b3) {Tuning\\random + grid};
+\node[box, right=of b3] (b4) {Final model\\and threshold};
+\node[box, below=1.05cm of b4] (test) {Test set, used once\\381 patients};
+\draw[arrow] (b1) -- (b2); \draw[arrow] (b2) -- (b3); \draw[arrow] (b3) -- (b4); \draw[arrow] (b4) -- (test);
+\begin{scope}[on background layer]
+\node[draw=gray, dashed, rounded corners=3pt, inner sep=5pt, fit=(b1)(b4),
+      label={[font=\footnotesize, gray!70!black]above:Training set, 1,521 patients: 5-fold stratified cross-validation}] (train) {};
+\end{scope}
+\draw[arrow] (data.east) -- node[above, font=\scriptsize] {80\%} (train.west);
+\draw[arrow] (data.south) |- node[above, font=\scriptsize, pos=0.75] {20\%} (test.west);
+\end{tikzpicture}
+\caption{Evaluation protocol. Every decision is taken on the training set.}
+\label{fig:protocol}
+\end{figure}
+
+
+\textbf{Metric.} Our main metric is the ROC-AUC: the probability that a patient who died receives a higher score than a patient who did not. It does not depend on a threshold or on the class proportions, and it can be computed directly on the NPI, which makes the comparison fair. We also report recall, because missing a high-risk patient is the most serious error.
+
+\subsection{Preprocessing and features}
+
+Table~\ref{tab:prep} lists the main choices. All the steps that learn something from the data are inside a scikit-learn \texttt{Pipeline}~\cite{sklearn}, so they are fitted again on the training part of each fold. The validation and test patients never influence a median, a scale or a category.
+
+\begin{table}[!htb]
+\centering\small\renewcommand{\arraystretch}{1.25}
+\caption{Main preprocessing choices.}
+\label{tab:prep}
+\begin{tabularx}{\textwidth}{L{2.4cm}L{5.4cm}Y}
+\toprule
+\rowcolor{head}\thead{Step} & \thead{Choice} & \thead{Reason} \\
+\midrule
+Missing values & Median or most frequent value; indicator for the tumour stage & The median resists extreme values; a missing stage can carry information \\ \rowsep
+Encoding & Ordinal for cellularity, one-hot for nominal variables & Keeps a real order, creates no false one \\ \rowsep
+Scaling & Standardisation & Needed by linear models, KNN and SVM \\ \rowsep
+Mutations & 0/1 flags, 25 most frequent genes & The other genes give too few examples \\ \rowsep
+Imbalance & Class weights & SMOTE would create impossible patients (half a category) \\ \rowsep
+New features & Triple-negative status; proliferation score (four genes) & Aggressive profile; speed of cell division \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+
+To answer the question, we defined three nested sets of variables: \textbf{A}, the NPI alone; \textbf{B}, the 24 clinical variables, including the NPI; \textbf{C}, set B plus the 489 genes, the proliferation score and the 25 mutations. After encoding, set B has 64 columns and set C has 579.
+
+\subsection{Models and tuning}
+
+We compared Logistic Regression, KNN, SVM, Random Forest, XGBoost and LightGBM on sets B and C, first with their default settings. We then tuned the three best models of set B, and three models on set C to give the genes a fair chance: LightGBM, Logistic Regression, and Logistic Regression after a PCA that replaces the 489 genes by a few components. Each search tried 50 random combinations, followed by a small grid around the best one. As the best of many combinations is partly lucky, the tuned models were compared again on 15 other folds.
+
+For the final choice we applied the \textbf{one-standard-error rule}~\cite{hastie}: among the models whose score is less than one standard error below the best one, we keep the simplest. On the test set, 95\% confidence intervals were computed by bootstrap (2,000 samples).
+
+\subsection{Implementation}
+
+The code is organised as a Python package with unit tests, run automatically on GitHub at each change. The data are versioned with DVC and the experiments are recorded in MLflow. The final model is served by a small web API (FastAPI) that checks the inputs and returns the risk score, the risk group and the variables that explain the score.
+
+% ------------------------------------------------------------------ 4
+\section{Results and analysis}
+
+\subsection{Baselines and error analysis}
+
+With default settings, the best models use clinical data only: Logistic Regression (0.713), SVM (0.712) and Random Forest (0.704), against 0.676 for the NPI. The genes hurt most models. Logistic Regression falls from 0.713 to 0.600 when they are added, with a training score of 0.988: with 579 columns for about 1,200 patients per fold, it learns noise.
+
+The deaths that the best baseline misses look like mild cases at diagnosis (mean NPI of 3.7, against 4.9 for the deaths it finds) and happen later, after a median of 85 months instead of 49. The model finds 85\% of the deaths of the Her2 subtype but only 35\% for Luminal A. This is consistent with the late relapses described for hormone-sensitive tumours~\cite{rueda}.
+
+\subsection{Effect of tuning}
+
+Tuning changed little for the clinical models (+0.007 to +0.013) but a lot for the models with genes (Figure~\ref{fig:tuning}). With a strong L1 penalty, Logistic Regression with genes rises from 0.597 to 0.716 on these folds, and to 0.728 when the genes are replaced by 10 principal components. Controlling the complexity mattered more than the algorithm: after tuning, the six models are all between 0.714 and 0.728.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.97\textwidth]{tuning}
+\caption{(a) ROC-AUC before and after tuning, on 15 folds not used by the search. (b) Effect of the regularisation on Logistic Regression with the genes: underfitting on the left, overfitting on the right.}
+\label{fig:tuning}
+\end{figure}
+
+
+\subsection{Final model and test results}
+
+The best cross-validated score is 0.725, but every model above 0.711 is within one standard error of it. We therefore kept the simplest: \textbf{Logistic Regression on clinical data}, with an L1 penalty ($C = 0.18$). It does not need the 489 genes, its coefficients can be read by a doctor, and it has the smallest gap between training and validation (0.024).
+
+\begin{table}[!htb]
+\centering\small\renewcommand{\arraystretch}{1.25}
+\caption{ROC-AUC of the tuned models, with the 95\% interval of the test score and the training time.}
+\label{tab:results}
+\begin{tabularx}{\textwidth}{@{\hspace{6pt}}Yccccc@{\hspace{6pt}}}
+\toprule
+\rowcolor{head}\thead{Model} & \thead{Set} & \thead{CV score} & \thead{Test score} & \thead{95\% interval} & \thead{Time (s)} \\
+\midrule
+PCA + Logistic Regression & C & $0.725 \pm 0.032$ & 0.730 & 0.673--0.781 & 0.4 \\ \rowsep
+LightGBM & C & $0.720 \pm 0.024$ & 0.721 & 0.662--0.770 & 4.4 \\ \rowsep
+\rowcolor{pick}\textbf{Logistic Regression (selected)} & \textbf{B} & $\mathbf{0.719 \pm 0.021}$ & \textbf{0.731} & \textbf{0.676--0.783} & \textbf{0.1} \\ \rowsep
+Random Forest & B & $0.718 \pm 0.008$ & 0.688 & 0.631--0.742 & 1.5 \\ \rowsep
+Logistic Regression & C & $0.716 \pm 0.024$ & 0.716 & 0.658--0.767 & 0.3 \\ \rowsep
+SVM & B & $0.716 \pm 0.021$ & 0.716 & 0.659--0.767 & 0.3 \\
+\midrule
+NPI alone (no model) & A & $0.676 \pm 0.032$ & 0.657 & 0.598--0.716 & -- \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+On the test set, this model reaches \textbf{0.731} (Table~\ref{tab:results}, Figure~\ref{fig:test}).
+\begin{itemize}
+\item \textbf{Against the NPI}, the gain is 0.074, with a 95\% interval from 0.033 to 0.115. It is significant.
+\item \textbf{The best model with genes and mutations} scores 0.001 lower (interval of the difference from $-0.030$ to 0.030). The small advantage seen in cross-validation is not confirmed.
+\end{itemize}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=\textwidth]{test}
+\caption{Results on the 381 test patients. (a) All the models (``+g'': with genes and mutations). (b) Final model against the NPI. (c) Death rate in three risk groups defined on the training set.}
+\label{fig:test}
+\end{figure}
+
+
+During this comparison we noticed that the NPI column of the dataset does not follow Equation~\ref{eq:npi}: the tumour size counts ten times less than it should. We recomputed the official NPI for the 362 test patients where it is possible. It reaches 0.680, our model 0.740 on the same patients, and the difference stays significant (0.022 to 0.100).
+
+For a practical use, we chose on the training set the threshold that finds 80\% of the deaths. On the test set it finds \textbf{102 deaths out of 125} (recall of 0.82), at the price of 126 false alarms (precision of 0.45). The three risk groups are also stable: 16\%, 29\% and 52\% of deaths, almost the same as on the training set.
+
+\subsection{Where is the genomic information?}
+
+Our clinical set contains four columns that a laboratory computes from genomic data: the PAM50 subtype~\cite{parker}, the integrative cluster~\cite{curtis}, a 3-gene classifier and the HER2 copy number. The previous result could therefore hide the value of the genes, so we repeated the comparison without these four columns (Table~\ref{tab:genomic}). In this case, the raw genes add 0.021 and improve the model in \textbf{15 folds out of 15}. When the summaries are present, they add only 0.011, in 10 folds out of 15.
+
+\begin{table}[!htb]
+\centering\small\renewcommand{\arraystretch}{1.25}
+\caption{Mean ROC-AUC on 15 validation folds, with and without the genomic information.}
+\label{tab:genomic}
+\begin{tabular}{L{5.2cm}cc}
+\toprule
+\rowcolor{head}\thead{Clinical data} & \thead{Without raw genes} & \thead{With raw genes and mutations} \\
+\midrule
+Without the genomic summaries & 0.700 & 0.722 \\ \rowsep
+With the genomic summaries & 0.717 & 0.728 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+
+The genomic information is thus useful, but a few subtypes already contain most of it. Volkmann et al.~\cite{volkmann} reached a similar conclusion on other breast-cancer data: the added value of the genes shrinks as more clinical information is included. On METABRIC, Neapolitan and Jiang~\cite{neapolitan} measured gains of the same order with 16,384 genes, for example a concordance index of 0.720 instead of 0.714 at 5 years. They did find them significant, so a larger gene panel than ours could still bring something.
+
+\subsection{Interpretation of the final model}
+
+The model relies first on variables that make medical sense (Figure~\ref{fig:interpretation}). A high NPI and many positive lymph nodes raise the score, and the Luminal A subtype, known for its good prognosis, lowers it. Two variables need caution.
+\begin{itemize}
+\item \textbf{Chemotherapy raises the score, but it is not harmful.} It is given to the patients with the most aggressive tumours. The model describes an association, not a cause.
+\item \textbf{The cohort} is the group in which the patient was recruited, not a property of the tumour. It is the second most important variable, and a new patient has no cohort. If we hide it, the ROC-AUC falls to 0.702 in cross-validation and to 0.686 on the test set. This is the performance to expect on new patients. We saw this after opening the test set, so we report it instead of changing the model.
+\end{itemize}
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.95\textwidth]{interpretation}
+\caption{Final model. (a) Loss of ROC-AUC when one variable is shuffled. (b) Largest coefficients.}
+\label{fig:interpretation}
+\end{figure}
+
+
+\subsection{Unsupervised analysis}
+
+We applied PCA, K-means and DBSCAN to the 489 genes, without the target. The first two components keep only 14.7\% of the variance, but the second one has a clear meaning: it opposes hormone-related genes (GATA3, BCL2) to cell-division genes (CCNE1, AURKA). It separates the Luminal A tumours from the Basal ones (Figure~\ref{fig:pca}a). The outcomes, on the other hand, overlap everywhere (Figure~\ref{fig:pca}b), which helps to explain why no model goes very high.
+
+\begin{figure}[!htb]
+\centering
+\includegraphics[width=0.93\textwidth]{pca}
+\caption{The 1,902 patients on the first two principal components of the 489 genes.}
+\label{fig:pca}
+\end{figure}
+
+
+K-means was run on the first 10 components, the point where the variance curve flattens. The best silhouette score is low (0.18, for $k = 2$): the tumours form a continuum rather than groups. The two clusters mostly reproduce the hormone status (adjusted Rand index of 0.44), and their death rates differ (40.5\% against 29.3\%). The main axis of the genes is therefore linked to mortality, but PAM50 already describes it. DBSCAN (20 neighbours, radius read on the k-distance curve) finds one dense group and 56 isolated patients, who are not the outliers of section~2.
+
+% ------------------------------------------------------------------ 5
+\section{Conclusion and limitations}
+
+A simple model that combines clinical variables and molecular subtypes predicts death from breast cancer better than the NPI. Raw genes and mutations add nothing measurable to it, because the subtypes already carry most of their information. A well-regularised linear model equalled the more complex ones, as a review of clinical prediction studies had already reported~\cite{christodoulou}.
+
+\textbf{Limitations.}
+\begin{itemize}
+\item \textbf{Time is ignored.} The patients were followed for different durations and some died of another cause. A classifier cannot take this into account.
+\item \textbf{The model is not purely clinical.} The PAM50 subtype and the integrative cluster require a molecular test. Without the genomic summaries, the ROC-AUC is 0.700 in cross-validation.
+\item \textbf{There is no external validation,} and part of the performance depends on the cohort.
+\item \textbf{The performance is uneven.} Late deaths, frequent in Luminal A, are often missed.
+\item \textbf{The score is not a probability}, because the class weights raise it.
+\item \textbf{The exploratory analysis used all the patients}, test set included. It influenced the proliferation genes, which the final model does not use.
+\end{itemize}
+
+With more time, our first step would be survival analysis (Cox model, random survival forest), which uses the follow-up time. We would then train the model without the cohort, calibrate its scores and test it on patients from another hospital.
+
+% ------------------------------------------------------------------ references
+\begin{thebibliography}{99}\small\setlength{\itemsep}{2pt}\setlength{\parsep}{0pt}\setlength{\parskip}{0pt}
+\bibitem{globocan} Ervik M. et al. (2026). \emph{Global Cancer Observatory: Cancer Today} (GLOBOCAN 2024 estimates). IARC, Lyon. \url{https://gco.iarc.who.int/today}
+\bibitem{haybittle} Haybittle J.L. et al. (1982). A prognostic index in primary breast cancer. \emph{British Journal of Cancer}, 45, 361--366. \doi{10.1038/bjc.1982.62}
+\bibitem{curtis} Curtis C. et al. (2012). The genomic and transcriptomic architecture of 2,000 breast tumours reveals novel subgroups. \emph{Nature}, 486, 346--352. \doi{10.1038/nature10983}
+\bibitem{pereira} Pereira B. et al. (2016). The somatic mutation profiles of 2,433 breast cancers refines their genomic and transcriptomic landscapes. \emph{Nature Communications}, 7, 11479. \doi{10.1038/ncomms11479}
+\bibitem{kaggle} Alharbi R. \emph{Breast Cancer Gene Expression Profiles (METABRIC)}. Kaggle, \url{https://www.kaggle.com/datasets/raghadalharbi/breast-cancer-gene-expression-profiles-metabric}. Original source: cBioPortal, \url{https://www.cbioportal.org/study/summary?id=brca_metabric}
+\bibitem{sklearn} Pedregosa F. et al. (2011). Scikit-learn: machine learning in Python. \emph{Journal of Machine Learning Research}, 12, 2825--2830. \url{https://jmlr.org/papers/v12/pedregosa11a.html}
+\bibitem{hastie} Hastie T. et al. (2009). \emph{The Elements of Statistical Learning}, 2nd ed., section 7.10. Springer.
+\bibitem{rueda} Rueda O.M. et al. (2019). Dynamics of breast-cancer relapse reveal late-recurring ER-positive genomic subgroups. \emph{Nature}, 567, 399--404. \doi{10.1038/s41586-019-1007-8}
+\bibitem{parker} Parker J.S. et al. (2009). Supervised risk predictor of breast cancer based on intrinsic subtypes. \emph{Journal of Clinical Oncology}, 27, 1160--1167. \doi{10.1200/JCO.2008.18.1370}
+\bibitem{volkmann} Volkmann A. et al. (2019). A plea for taking all available clinical information into account when assessing the predictive value of omics data. \emph{BMC Medical Research Methodology}, 19, 162. \doi{10.1186/s12874-019-0802-0}
+\bibitem{neapolitan} Neapolitan R.E., Jiang X. (2015). Study of integrated heterogeneous data reveals prognostic power of gene expression for breast cancer survival. \emph{PLOS ONE}, 10(2), e0117658. \doi{10.1371/journal.pone.0117658}
+\bibitem{christodoulou} Christodoulou E. et al. (2019). A systematic review shows no performance benefit of machine learning over logistic regression for clinical prediction models. \emph{Journal of Clinical Epidemiology}, 110, 12--22. \doi{10.1016/j.jclinepi.2019.02.004}
+\end{thebibliography}
+\end{document}
