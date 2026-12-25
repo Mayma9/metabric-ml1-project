@@ -45,7 +45,7 @@ metabric-ml1-project/
 |   |-- raw/                  # Original dataset (never modified)
 |   |-- processed/            # Cleaned dataset
 |-- models/                   # Saved fitted pipelines
-|-- notebooks/                # Exploration (01-03) and the final end-to-end notebook (04)
+|-- notebooks/                # 04_final_pipeline.ipynb = the notebook to read; the others = work by phase
 |-- src/
 |   |-- config.py             # Loads configs/config.yaml
 |   |-- data/                 # Ingestion & validation
@@ -168,6 +168,10 @@ The fitted pipeline is saved in `models/final_model.joblib` and registered in ML
 ```bash
 python -m src.models.interpretation   # what the final model learned; figures in report/figures
 ```
+
+### Final notebook
+
+`notebooks/04_final_pipeline.ipynb` is the complete project in one notebook (sections 1 to 10 of the guide and a conclusion). It runs from top to bottom with *Restart Kernel & Run All* in about 5 minutes, and needs only `data/raw/METABRIC_RNA_Mutation.csv`.
 
 ### API (FastAPI)
 
