@@ -35,7 +35,7 @@ from sklearn.pipeline import Pipeline
 
 from src.config import get_path, load_config
 from src.data.make_dataset import drop_rows, load_processed, load_raw, split_data
-from src.models.tracking import init_mlflow, log_run
+from src.models.tracking import init_mlflow, log_run, save_metrics
 from src.models.train import FEATURE_SET_CODES, MODEL_CLASSES, make_cv, make_pipeline
 
 CLASS_COLOURS = ("#2a78d6", "#eb6834")       # class 0, class 1 (same colours as the notebooks)
@@ -360,6 +360,10 @@ def main() -> None:
     figures_dir.mkdir(parents=True, exist_ok=True)
     for name, figure in figures.items():
         figure.savefig(figures_dir / f"{name}.png", dpi=150)
+
+    save_metrics("evaluation", {
+        f"{row['set']} / {row['model']}": {m: row[m] for m in ("validation_auc", "gap", "pr_auc", "recall_1")}
+        for _, row in results["summary"].iterrows()}, cfg)
 
     init_mlflow(cfg)
     metrics = {f"{row['set']}_{row['model']}_{m}": float(row[m]) for _, row in results["summary"].iterrows()

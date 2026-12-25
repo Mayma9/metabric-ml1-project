@@ -84,7 +84,7 @@ def main() -> None:
     cfg = load_config()
     path = PROJECT_ROOT / cfg["api"]["reference_file"]
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(build_reference(cfg), indent=2) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(build_reference(cfg), indent=2) + "\n", encoding="utf-8", newline="\n")
     print(f"Written: {path.relative_to(PROJECT_ROOT)}")
 
 

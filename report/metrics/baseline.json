@@ -1,0 +1,54 @@
+{
+  "B. Clinical / logistic_regression": {
+    "cv_roc_auc_mean": 0.7126,
+    "cv_roc_auc_std": 0.0119
+  },
+  "B. Clinical / svm": {
+    "cv_roc_auc_mean": 0.7116,
+    "cv_roc_auc_std": 0.014
+  },
+  "B. Clinical / random_forest": {
+    "cv_roc_auc_mean": 0.7045,
+    "cv_roc_auc_std": 0.0111
+  },
+  "C. Clinical + genes + mutations / lightgbm": {
+    "cv_roc_auc_mean": 0.6987,
+    "cv_roc_auc_std": 0.0297
+  },
+  "C. Clinical + genes + mutations / svm": {
+    "cv_roc_auc_mean": 0.6955,
+    "cv_roc_auc_std": 0.0294
+  },
+  "C. Clinical + genes + mutations / random_forest": {
+    "cv_roc_auc_mean": 0.6863,
+    "cv_roc_auc_std": 0.0241
+  },
+  "C. Clinical + genes + mutations / xgboost": {
+    "cv_roc_auc_mean": 0.6823,
+    "cv_roc_auc_std": 0.028
+  },
+  "B. Clinical / lightgbm": {
+    "cv_roc_auc_mean": 0.6799,
+    "cv_roc_auc_std": 0.0132
+  },
+  "A. NPI only / npi_score": {
+    "cv_roc_auc_mean": 0.6759,
+    "cv_roc_auc_std": 0.0319
+  },
+  "B. Clinical / xgboost": {
+    "cv_roc_auc_mean": 0.673,
+    "cv_roc_auc_std": 0.004
+  },
+  "B. Clinical / knn": {
+    "cv_roc_auc_mean": 0.6505,
+    "cv_roc_auc_std": 0.0224
+  },
+  "C. Clinical + genes + mutations / logistic_regression": {
+    "cv_roc_auc_mean": 0.5996,
+    "cv_roc_auc_std": 0.0334
+  },
+  "C. Clinical + genes + mutations / knn": {
+    "cv_roc_auc_mean": 0.587,
+    "cv_roc_auc_std": 0.0213
+  }
+}

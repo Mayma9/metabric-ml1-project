@@ -63,7 +63,9 @@ metabric-ml1-project/
 |-- frontend/                 # React interface (Vite): src/ = the code, dist/ = the built version served by the API
 |-- docs/adr/                 # Architecture decisions
 |-- tests/                    # Pytest suite (one file per module)
-|-- report/                   # report.pdf, slides.pdf
+|-- report/                   # report.pdf, slides.pdf; metrics/ = main numbers of each stage
+|-- dvc.yaml                  # The pipeline: 8 stages from the raw data to the interface
+|-- dvc.lock                  # Hash of every input and output of the last run
 |-- pyproject.toml            # pytest and ruff settings
 |-- requirements.txt
 |-- README.md
@@ -88,13 +90,13 @@ source ml_project_env/bin/activate
 # 3. Install dependencies
 pip install -r requirements.txt
 
-# 4. Download the data (versioned with DVC, stored in lakeFS: see "Data versioning" below)
+# 4. Download the data and the trained models (versioned with DVC, stored in lakeFS: see "Data versioning" below)
 dvc pull
 ```
 
 ### Data versioning (DVC + lakeFS)
 
-The data files are tracked by DVC: Git stores only the small `.dvc` files (MD5 hash and size of each file), and the files themselves are pushed to a lakeFS repository. lakeFS exposes an S3-compatible API, so DVC uses it as an S3 remote: `s3://metabric/main/dvcstore` means lakeFS repository `metabric`, branch `main`, folder `dvcstore`.
+The raw data, the cleaned data, the models and the figures are tracked by DVC: Git stores only their MD5 hash and size (in the `.dvc` file of the raw data and in `dvc.lock`), and the files themselves are pushed to a lakeFS repository. lakeFS exposes an S3-compatible API, so DVC uses it as an S3 remote: `s3://metabric/main/dvcstore` means lakeFS repository `metabric`, branch `main`, folder `dvcstore`.
 
 1. Start the lakeFS server and keep this terminal open:
 
@@ -122,6 +124,37 @@ pytest                    # runs the test suite
 ruff check src tests      # lint
 ```
 
+### The whole pipeline (DVC)
+
+```bash
+dvc repro                        # runs the stages whose inputs changed, in the right order
+dvc status                       # what would run, and why
+dvc metrics show report/metrics/test.json
+dvc metrics diff main            # results of this branch against main
+```
+
+```mermaid
+flowchart LR
+    raw[(raw CSV)] --> prepare --> clean[(clean CSV)]
+    clean --> train
+    clean --> evaluate
+    raw --> evaluate
+    clean --> tune --> select
+    clean --> select
+    clean --> unsupervised
+    select --> interpret
+    select --> interface
+    tune --> interpret
+    tune --> interface
+```
+
+`dvc.yaml` declares, for each stage, its command, its scripts, its input files and the sections of `configs/config.yaml` that it reads. `dvc.lock` records the hash of all of them after a run. When nothing changed, `dvc repro` takes one second; a full run takes up to 35 minutes, almost all of it in `tune`. The commands of the sections below still work one by one.
+
+- **No "featurize" stage.** The preprocessing is fitted inside the scikit-learn Pipeline, on the training folds only. Features written to a file before the split would leak information from the validation patients.
+- **Results in Git.** Each stage writes its main numbers in `report/metrics/`, so a pull request shows how the results move.
+- **After a change that cannot affect a result** (a comment, a print), `dvc commit <stage>` accepts the new script without running the stage.
+- **MLflow.** A skipped stage adds no MLflow run: nothing new was computed.
+
 ### Experiment tracking (MLflow)
 
 Every training run is logged with MLflow (parameters, metrics, tags) to a local SQLite store, `mlflow.db`, at the project root. It is not committed: the runs can be recreated at any time because the code, the data (DVC) and the seed are versioned.
@@ -138,7 +171,7 @@ python -m src.models.train                                        # all models, 
 python -m src.models.train --sets B --models logistic_regression  # a quick run
 ```
 
-Each model is one MLflow run. The best pipeline is saved in `models/baseline.joblib` (not committed: the command recreates it).
+Each model is one MLflow run. The best pipeline is saved in `models/baseline.joblib` (tracked by DVC, not by Git).
 
 ### Evaluation (Phase 6)
 

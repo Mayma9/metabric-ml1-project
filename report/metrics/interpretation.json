@@ -1,0 +1,32 @@
+{
+  "cohort_auc": {
+    "known": 0.7191,
+    "unknown": 0.7021
+  },
+  "auc_loss": {
+    "nottingham_prognostic_index": 0.0315,
+    "cohort": 0.026,
+    "pam50_+_claudin-low_subtype": 0.0229,
+    "lymph_nodes_examined_positive": 0.0188,
+    "integrative_cluster": 0.0146,
+    "chemotherapy": 0.0086,
+    "tumor_size": 0.0073,
+    "primary_tumor_laterality": 0.0047,
+    "type_of_breast_surgery": 0.0025,
+    "hormone_therapy": 0.0005,
+    "3-gene_classifier_subtype": 0.0005,
+    "cellularity": 0.0,
+    "triple_negative": 0.0,
+    "inferred_menopausal_state": 0.0,
+    "her2_status": 0.0,
+    "er_status": 0.0,
+    "age_at_diagnosis": 0.0,
+    "neoplasm_histologic_grade": -0.0001,
+    "tumor_stage": -0.0002,
+    "tumor_other_histologic_subtype": -0.0002,
+    "mutation_count": -0.0003,
+    "pr_status": -0.0003,
+    "her2_status_measured_by_snp6": -0.0004,
+    "radio_therapy": -0.0009
+  }
+}

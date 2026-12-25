@@ -1,0 +1,1952 @@
+schema: '2.0'
+stages:
+  prepare:
+    cmd: python -m src.data.make_dataset
+    deps:
+    - path: data/raw/METABRIC_RNA_Mutation.csv
+      hash: md5
+      md5: c619471beb87af0f9fd4e4a40058654d
+      size: 8389726
+    - path: src/config.py
+      hash: md5
+      md5: 8025625125aa209db98d6705816dd104
+      size: 2010
+    - path: src/data
+      hash: md5
+      md5: f2e7bab11dcba973b9524e3c61345b81.dir
+      size: 11552
+      nfiles: 3
+    - path: src/features/build_features.py
+      hash: md5
+      md5: 6582d5a775f20837c291f613bd7ab7e6
+      size: 6486
+    params:
+      configs/config.yaml:
+        data:
+          expected_shape:
+          - 1904
+          - 693
+          n_clinical_columns: 31
+          n_expression_columns: 489
+          n_mutation_columns: 173
+          mutation_suffix: _mut
+          target:
+            source_column: death_from_cancer
+            positive_value: Died of Disease
+            allowed_values:
+            - Living
+            - Died of Disease
+            - Died of Other Causes
+            name: target
+          drop_rows:
+            cancer_type:
+            - Breast Sarcoma
+          drop_columns:
+            leakage:
+            - patient_id
+            - overall_survival
+            - overall_survival_months
+            - death_from_cancer
+            redundant:
+            - cancer_type
+            - er_status_measured_by_ihc
+            - cancer_type_detailed
+            - oncotree_code
+        features:
+          proliferation_genes:
+          - aurka
+          - ccnb1
+          - cdk1
+          - ccne1
+          mutation_min_frequency: 0.05
+          proliferation_score_name: proliferation_score
+          triple_negative:
+            name: triple_negative
+            columns:
+            - er_status
+            - pr_status
+            - her2_status
+            negative_value: Negative
+          as_string:
+          - cohort
+          npi_only:
+          - nottingham_prognostic_index
+          numerical:
+          - age_at_diagnosis
+          - tumor_size
+          - lymph_nodes_examined_positive
+          - mutation_count
+          - nottingham_prognostic_index
+          - neoplasm_histologic_grade
+          - proliferation_score
+          stage:
+          - tumor_stage
+          ordinal:
+            cellularity:
+            - Low
+            - Moderate
+            - High
+          nominal:
+          - type_of_breast_surgery
+          - er_status
+          - her2_status
+          - pr_status
+          - inferred_menopausal_state
+          - primary_tumor_laterality
+          - pam50_+_claudin-low_subtype
+          - cohort
+          - her2_status_measured_by_snp6
+          - tumor_other_histologic_subtype
+          - integrative_cluster
+          - 3-gene_classifier_subtype
+          binary:
+          - chemotherapy
+          - hormone_therapy
+          - radio_therapy
+          - triple_negative
+    outs:
+    - path: data/processed/metabric_clean.csv
+      hash: md5
+      md5: 9be0767b99470159e89a91f5f8a10e09
+      size: 8184327
+  train:
+    cmd: python -m src.models.train
+    deps:
+    - path: data/processed/metabric_clean.csv
+      hash: md5
+      md5: 9be0767b99470159e89a91f5f8a10e09
+      size: 8184327
+    - path: src/config.py
+      hash: md5
+      md5: 8025625125aa209db98d6705816dd104
+      size: 2010
+    - path: src/data
+      hash: md5
+      md5: f2e7bab11dcba973b9524e3c61345b81.dir
+      size: 11552
+      nfiles: 3
+    - path: src/features
+      hash: md5
+      md5: cd040d582ee253fa80e9fc12f00e644a.dir
+      size: 13062
+      nfiles: 3
+    - path: src/models/tracking.py
+      hash: md5
+      md5: 22e8c61d5f7e35c37245ffe693e18c83
+      size: 4144
+    - path: src/models/train.py
+      hash: md5
+      md5: 5b6f393d9ee65f5a6002dda0c1492df5
+      size: 10015
+    - path: src/models/unsupervised.py
+      hash: md5
+      md5: 5569d786fff31655012fa10d334e67df
+      size: 20538
+    params:
+      configs/config.yaml:
+        cv:
+          n_splits: 5
+          shuffle: true
+        data:
+          expected_shape:
+          - 1904
+          - 693
+          n_clinical_columns: 31
+          n_expression_columns: 489
+          n_mutation_columns: 173
+          mutation_suffix: _mut
+          target:
+            source_column: death_from_cancer
+            positive_value: Died of Disease
+            allowed_values:
+            - Living
+            - Died of Disease
+            - Died of Other Causes
+            name: target
+          drop_rows:
+            cancer_type:
+            - Breast Sarcoma
+          drop_columns:
+            leakage:
+            - patient_id
+            - overall_survival
+            - overall_survival_months
+            - death_from_cancer
+            redundant:
+            - cancer_type
+            - er_status_measured_by_ihc
+            - cancer_type_detailed
+            - oncotree_code
+        features:
+          proliferation_genes:
+          - aurka
+          - ccnb1
+          - cdk1
+          - ccne1
+          mutation_min_frequency: 0.05
+          proliferation_score_name: proliferation_score
+          triple_negative:
+            name: triple_negative
+            columns:
+            - er_status
+            - pr_status
+            - her2_status
+            negative_value: Negative
+          as_string:
+          - cohort
+          npi_only:
+          - nottingham_prognostic_index
+          numerical:
+          - age_at_diagnosis
+          - tumor_size
+          - lymph_nodes_examined_positive
+          - mutation_count
+          - nottingham_prognostic_index
+          - neoplasm_histologic_grade
+          - proliferation_score
+          stage:
+          - tumor_stage
+          ordinal:
+            cellularity:
+            - Low
+            - Moderate
+            - High
+          nominal:
+          - type_of_breast_surgery
+          - er_status
+          - her2_status
+          - pr_status
+          - inferred_menopausal_state
+          - primary_tumor_laterality
+          - pam50_+_claudin-low_subtype
+          - cohort
+          - her2_status_measured_by_snp6
+          - tumor_other_histologic_subtype
+          - integrative_cluster
+          - 3-gene_classifier_subtype
+          binary:
+          - chemotherapy
+          - hormone_therapy
+          - radio_therapy
+          - triple_negative
+        models:
+          logistic_regression:
+            class_weight: balanced
+            max_iter: 5000
+          knn:
+            n_neighbors: 5
+          svm:
+            kernel: rbf
+            class_weight: balanced
+          random_forest:
+            class_weight: balanced
+            n_jobs: -1
+          xgboost:
+            eval_metric: logloss
+            n_jobs: -1
+          lightgbm:
+            class_weight: balanced
+            n_jobs: -1
+            verbose: -1
+        project.seed: 42
+        scoring:
+          primary: roc_auc
+          others:
+          - average_precision
+          - recall
+          - f1
+        split:
+          test_size: 0.2
+          stratify: true
+    outs:
+    - path: models/baseline.joblib
+      hash: md5
+      md5: 54c3aef777f9a11502843d8575053684
+      size: 31162
+    - path: report/metrics/baseline.json
+      hash: md5
+      md5: 9ce7f10a2a267225e729a61237c1328f
+      size: 1364
+  evaluate:
+    cmd: python -m src.models.evaluate
+    deps:
+    - path: data/processed/metabric_clean.csv
+      hash: md5
+      md5: 9be0767b99470159e89a91f5f8a10e09
+      size: 8184327
+    - path: data/raw/METABRIC_RNA_Mutation.csv
+      hash: md5
+      md5: c619471beb87af0f9fd4e4a40058654d
+      size: 8389726
+    - path: src/config.py
+      hash: md5
+      md5: 8025625125aa209db98d6705816dd104
+      size: 2010
+    - path: src/data
+      hash: md5
+      md5: f2e7bab11dcba973b9524e3c61345b81.dir
+      size: 11552
+      nfiles: 3
+    - path: src/features
+      hash: md5
+      md5: cd040d582ee253fa80e9fc12f00e644a.dir
+      size: 13062
+      nfiles: 3
+    - path: src/models/evaluate.py
+      hash: md5
+      md5: 4c043d48cabab8601a50d235a013dc1a
+      size: 19149
+    - path: src/models/tracking.py
+      hash: md5
+      md5: 22e8c61d5f7e35c37245ffe693e18c83
+      size: 4144
+    - path: src/models/train.py
+      hash: md5
+      md5: 5b6f393d9ee65f5a6002dda0c1492df5
+      size: 10015
+    - path: src/models/unsupervised.py
+      hash: md5
+      md5: 5569d786fff31655012fa10d334e67df
+      size: 20538
+    params:
+      configs/config.yaml:
+        cv:
+          n_splits: 5
+          shuffle: true
+        data:
+          expected_shape:
+          - 1904
+          - 693
+          n_clinical_columns: 31
+          n_expression_columns: 489
+          n_mutation_columns: 173
+          mutation_suffix: _mut
+          target:
+            source_column: death_from_cancer
+            positive_value: Died of Disease
+            allowed_values:
+            - Living
+            - Died of Disease
+            - Died of Other Causes
+            name: target
+          drop_rows:
+            cancer_type:
+            - Breast Sarcoma
+          drop_columns:
+            leakage:
+            - patient_id
+            - overall_survival
+            - overall_survival_months
+            - death_from_cancer
+            redundant:
+            - cancer_type
+            - er_status_measured_by_ihc
+            - cancer_type_detailed
+            - oncotree_code
+        evaluation:
+          thresholds:
+          - 0.3
+          - 0.4
+          - 0.5
+          - 0.6
+          - 0.7
+          target_recall: 0.8
+          profile_columns:
+          - age_at_diagnosis
+          - tumor_size
+          - lymph_nodes_examined_positive
+          - tumor_stage
+          - neoplasm_histologic_grade
+          - nottingham_prognostic_index
+          subgroup_column: pam50_+_claudin-low_subtype
+          follow_up_column: overall_survival_months
+        features:
+          proliferation_genes:
+          - aurka
+          - ccnb1
+          - cdk1
+          - ccne1
+          mutation_min_frequency: 0.05
+          proliferation_score_name: proliferation_score
+          triple_negative:
+            name: triple_negative
+            columns:
+            - er_status
+            - pr_status
+            - her2_status
+            negative_value: Negative
+          as_string:
+          - cohort
+          npi_only:
+          - nottingham_prognostic_index
+          numerical:
+          - age_at_diagnosis
+          - tumor_size
+          - lymph_nodes_examined_positive
+          - mutation_count
+          - nottingham_prognostic_index
+          - neoplasm_histologic_grade
+          - proliferation_score
+          stage:
+          - tumor_stage
+          ordinal:
+            cellularity:
+            - Low
+            - Moderate
+            - High
+          nominal:
+          - type_of_breast_surgery
+          - er_status
+          - her2_status
+          - pr_status
+          - inferred_menopausal_state
+          - primary_tumor_laterality
+          - pam50_+_claudin-low_subtype
+          - cohort
+          - her2_status_measured_by_snp6
+          - tumor_other_histologic_subtype
+          - integrative_cluster
+          - 3-gene_classifier_subtype
+          binary:
+          - chemotherapy
+          - hormone_therapy
+          - radio_therapy
+          - triple_negative
+        models:
+          logistic_regression:
+            class_weight: balanced
+            max_iter: 5000
+          knn:
+            n_neighbors: 5
+          svm:
+            kernel: rbf
+            class_weight: balanced
+          random_forest:
+            class_weight: balanced
+            n_jobs: -1
+          xgboost:
+            eval_metric: logloss
+            n_jobs: -1
+          lightgbm:
+            class_weight: balanced
+            n_jobs: -1
+            verbose: -1
+        project.seed: 42
+        split:
+          test_size: 0.2
+          stratify: true
+    outs:
+    - path: report/figures/6_1_confusion_matrices.png
+      hash: md5
+      md5: 4f60dc89ba8b3c59722a6376bafc9aee
+      size: 232066
+    - path: report/figures/6_2_roc_pr_curves.png
+      hash: md5
+      md5: b6e356a0f68a392efd759c484a3cd0f9
+      size: 459762
+    - path: report/figures/6_3_overfitting.png
+      hash: md5
+      md5: 28fcf4b422e8631c2880471f0213bb39
+      size: 68430
+    - path: report/figures/6_4_threshold.png
+      hash: md5
+      md5: 8ff0f838c0518a8f5c99df9874f13737
+      size: 94152
+    - path: report/figures/6_5_score_distribution.png
+      hash: md5
+      md5: d951bd7f7d095ce4e2589cbf24f07bbf
+      size: 40207
+    - path: report/metrics/evaluation.json
+      hash: md5
+      md5: a9ba1812f3f86b729c6f35c18573cba9
+      size: 1435
+  tune:
+    cmd: python -m src.models.tune
+    deps:
+    - path: data/processed/metabric_clean.csv
+      hash: md5
+      md5: 9be0767b99470159e89a91f5f8a10e09
+      size: 8184327
+    - path: src/config.py
+      hash: md5
+      md5: 8025625125aa209db98d6705816dd104
+      size: 2010
+    - path: src/data
+      hash: md5
+      md5: f2e7bab11dcba973b9524e3c61345b81.dir
+      size: 11552
+      nfiles: 3
+    - path: src/features
+      hash: md5
+      md5: cd040d582ee253fa80e9fc12f00e644a.dir
+      size: 13062
+      nfiles: 3
+    - path: src/models/evaluate.py
+      hash: md5
+      md5: 4c043d48cabab8601a50d235a013dc1a
+      size: 19149
+    - path: src/models/tracking.py
+      hash: md5
+      md5: 22e8c61d5f7e35c37245ffe693e18c83
+      size: 4144
+    - path: src/models/train.py
+      hash: md5
+      md5: 5b6f393d9ee65f5a6002dda0c1492df5
+      size: 10015
+    - path: src/models/tune.py
+      hash: md5
+      md5: 5d4b1f2fdc63f2542a27b4ac26f45074
+      size: 16849
+    - path: src/models/unsupervised.py
+      hash: md5
+      md5: 5569d786fff31655012fa10d334e67df
+      size: 20538
+    params:
+      configs/config.yaml:
+        cv:
+          n_splits: 5
+          shuffle: true
+        data:
+          expected_shape:
+          - 1904
+          - 693
+          n_clinical_columns: 31
+          n_expression_columns: 489
+          n_mutation_columns: 173
+          mutation_suffix: _mut
+          target:
+            source_column: death_from_cancer
+            positive_value: Died of Disease
+            allowed_values:
+            - Living
+            - Died of Disease
+            - Died of Other Causes
+            name: target
+          drop_rows:
+            cancer_type:
+            - Breast Sarcoma
+          drop_columns:
+            leakage:
+            - patient_id
+            - overall_survival
+            - overall_survival_months
+            - death_from_cancer
+            redundant:
+            - cancer_type
+            - er_status_measured_by_ihc
+            - cancer_type_detailed
+            - oncotree_code
+        features:
+          proliferation_genes:
+          - aurka
+          - ccnb1
+          - cdk1
+          - ccne1
+          mutation_min_frequency: 0.05
+          proliferation_score_name: proliferation_score
+          triple_negative:
+            name: triple_negative
+            columns:
+            - er_status
+            - pr_status
+            - her2_status
+            negative_value: Negative
+          as_string:
+          - cohort
+          npi_only:
+          - nottingham_prognostic_index
+          numerical:
+          - age_at_diagnosis
+          - tumor_size
+          - lymph_nodes_examined_positive
+          - mutation_count
+          - nottingham_prognostic_index
+          - neoplasm_histologic_grade
+          - proliferation_score
+          stage:
+          - tumor_stage
+          ordinal:
+            cellularity:
+            - Low
+            - Moderate
+            - High
+          nominal:
+          - type_of_breast_surgery
+          - er_status
+          - her2_status
+          - pr_status
+          - inferred_menopausal_state
+          - primary_tumor_laterality
+          - pam50_+_claudin-low_subtype
+          - cohort
+          - her2_status_measured_by_snp6
+          - tumor_other_histologic_subtype
+          - integrative_cluster
+          - 3-gene_classifier_subtype
+          binary:
+          - chemotherapy
+          - hormone_therapy
+          - radio_therapy
+          - triple_negative
+        models:
+          logistic_regression:
+            class_weight: balanced
+            max_iter: 5000
+          knn:
+            n_neighbors: 5
+          svm:
+            kernel: rbf
+            class_weight: balanced
+          random_forest:
+            class_weight: balanced
+            n_jobs: -1
+          xgboost:
+            eval_metric: logloss
+            n_jobs: -1
+          lightgbm:
+            class_weight: balanced
+            n_jobs: -1
+            verbose: -1
+        project.seed: 42
+        scoring:
+          primary: roc_auc
+          others:
+          - average_precision
+          - recall
+          - f1
+        split:
+          test_size: 0.2
+          stratify: true
+        tuning:
+          results_file: configs/best_params.yaml
+          n_iter: 50
+          refine_factors:
+          - 0.5
+          - 0.7
+          - 1.0
+          - 1.4
+          - 2.0
+          check_repeats: 3
+          searches:
+            B-logistic_regression:
+              set: B
+              model: logistic_regression
+              fixed:
+                classifier__solver: liblinear
+              params:
+                classifier__C:
+                  log:
+                  - 0.001
+                  - 10
+                classifier__l1_ratio:
+                  choice:
+                  - 0.0
+                  - 1.0
+              refine:
+              - classifier__C
+            B-svm:
+              set: B
+              model: svm
+              params:
+                classifier__C:
+                  log:
+                  - 0.01
+                  - 100
+                classifier__gamma:
+                  log:
+                  - 0.0001
+                  - 0.1
+              refine:
+              - classifier__C
+              - classifier__gamma
+            B-random_forest:
+              set: B
+              model: random_forest
+              fixed:
+                classifier__n_estimators: 300
+                classifier__n_jobs: 1
+              params:
+                classifier__max_depth:
+                  choice:
+                  - 3
+                  - 5
+                  - 8
+                  - 12
+                  - 
+                classifier__min_samples_leaf:
+                  int:
+                  - 1
+                  - 50
+                classifier__max_features:
+                  choice:
+                  - sqrt
+                  - 0.2
+                  - 0.4
+              refine:
+              - classifier__min_samples_leaf
+            C-lightgbm:
+              set: C
+              model: lightgbm
+              fixed:
+                classifier__n_jobs: 1
+              params:
+                classifier__n_estimators:
+                  int:
+                  - 50
+                  - 400
+                classifier__learning_rate:
+                  log:
+                  - 0.01
+                  - 0.2
+                classifier__num_leaves:
+                  int:
+                  - 3
+                  - 31
+                classifier__min_child_samples:
+                  int:
+                  - 10
+                  - 100
+                classifier__colsample_bytree:
+                  uniform:
+                  - 0.1
+                  - 1.0
+                classifier__reg_lambda:
+                  log:
+                  - 0.1
+                  - 100
+              refine:
+              - classifier__learning_rate
+            C-logistic_regression:
+              set: C
+              model: logistic_regression
+              fixed:
+                classifier__solver: liblinear
+              params:
+                classifier__C:
+                  log:
+                  - 0.0001
+                  - 1
+                classifier__l1_ratio:
+                  choice:
+                  - 0.0
+                  - 1.0
+              refine:
+              - classifier__C
+            C-pca_logistic_regression:
+              set: C
+              model: logistic_regression
+              gene_pca: true
+              fixed:
+                classifier__solver: liblinear
+              params:
+                pca__genes__n_components:
+                  choice:
+                  - 2
+                  - 5
+                  - 10
+                  - 20
+                  - 50
+                  - 100
+                classifier__C:
+                  log:
+                  - 0.0001
+                  - 1
+                classifier__l1_ratio:
+                  choice:
+                  - 0.0
+                  - 1.0
+              refine:
+              - classifier__C
+          genomic_value:
+            clinical_model: B-logistic_regression
+            gene_model: C-pca_logistic_regression
+            genomic_summaries:
+            - pam50_+_claudin-low_subtype
+            - integrative_cluster
+            - 3-gene_classifier_subtype
+            - her2_status_measured_by_snp6
+          validation_curves:
+          - search: B-logistic_regression
+            param: classifier__C
+            values:
+            - 0.0003
+            - 0.001
+            - 0.003
+            - 0.01
+            - 0.03
+            - 0.1
+            - 0.3
+            - 1
+            - 3
+            - 10
+          - search: C-logistic_regression
+            param: classifier__C
+            values:
+            - 0.0003
+            - 0.001
+            - 0.003
+            - 0.01
+            - 0.03
+            - 0.1
+            - 0.3
+            - 1
+          - search: B-random_forest
+            param: classifier__min_samples_leaf
+            values:
+            - 1
+            - 2
+            - 5
+            - 10
+            - 20
+            - 40
+            - 80
+            - 150
+    outs:
+    - path: configs/best_params.yaml
+      hash: md5
+      md5: 1afae4bb41a9bca73d7bfb79d7ec1807
+      size: 2884
+    - path: report/figures/7_1_before_after.png
+      hash: md5
+      md5: 5bb2f5d12953e363a5d3658e7e73e451
+      size: 78174
+    - path: report/figures/7_2_validation_curves.png
+      hash: md5
+      md5: 85843cebbdf820d1228745695d20feb2
+      size: 195119
+  select:
+    cmd: python -m src.models.selection
+    deps:
+    - path: configs/best_params.yaml
+      hash: md5
+      md5: 1afae4bb41a9bca73d7bfb79d7ec1807
+      size: 2884
+    - path: data/processed/metabric_clean.csv
+      hash: md5
+      md5: 9be0767b99470159e89a91f5f8a10e09
+      size: 8184327
+    - path: src/config.py
+      hash: md5
+      md5: 8025625125aa209db98d6705816dd104
+      size: 2010
+    - path: src/data
+      hash: md5
+      md5: f2e7bab11dcba973b9524e3c61345b81.dir
+      size: 11552
+      nfiles: 3
+    - path: src/features
+      hash: md5
+      md5: cd040d582ee253fa80e9fc12f00e644a.dir
+      size: 13062
+      nfiles: 3
+    - path: src/models/evaluate.py
+      hash: md5
+      md5: 4c043d48cabab8601a50d235a013dc1a
+      size: 19149
+    - path: src/models/selection.py
+      hash: md5
+      md5: 13712e92de5c3708e7f49954c67a78ff
+      size: 16103
+    - path: src/models/tracking.py
+      hash: md5
+      md5: 22e8c61d5f7e35c37245ffe693e18c83
+      size: 4144
+    - path: src/models/train.py
+      hash: md5
+      md5: 5b6f393d9ee65f5a6002dda0c1492df5
+      size: 10015
+    - path: src/models/tune.py
+      hash: md5
+      md5: 5d4b1f2fdc63f2542a27b4ac26f45074
+      size: 16849
+    - path: src/models/unsupervised.py
+      hash: md5
+      md5: 5569d786fff31655012fa10d334e67df
+      size: 20538
+    params:
+      configs/config.yaml:
+        cv:
+          n_splits: 5
+          shuffle: true
+        data:
+          expected_shape:
+          - 1904
+          - 693
+          n_clinical_columns: 31
+          n_expression_columns: 489
+          n_mutation_columns: 173
+          mutation_suffix: _mut
+          target:
+            source_column: death_from_cancer
+            positive_value: Died of Disease
+            allowed_values:
+            - Living
+            - Died of Disease
+            - Died of Other Causes
+            name: target
+          drop_rows:
+            cancer_type:
+            - Breast Sarcoma
+          drop_columns:
+            leakage:
+            - patient_id
+            - overall_survival
+            - overall_survival_months
+            - death_from_cancer
+            redundant:
+            - cancer_type
+            - er_status_measured_by_ihc
+            - cancer_type_detailed
+            - oncotree_code
+        evaluation.target_recall: 0.8
+        features:
+          proliferation_genes:
+          - aurka
+          - ccnb1
+          - cdk1
+          - ccne1
+          mutation_min_frequency: 0.05
+          proliferation_score_name: proliferation_score
+          triple_negative:
+            name: triple_negative
+            columns:
+            - er_status
+            - pr_status
+            - her2_status
+            negative_value: Negative
+          as_string:
+          - cohort
+          npi_only:
+          - nottingham_prognostic_index
+          numerical:
+          - age_at_diagnosis
+          - tumor_size
+          - lymph_nodes_examined_positive
+          - mutation_count
+          - nottingham_prognostic_index
+          - neoplasm_histologic_grade
+          - proliferation_score
+          stage:
+          - tumor_stage
+          ordinal:
+            cellularity:
+            - Low
+            - Moderate
+            - High
+          nominal:
+          - type_of_breast_surgery
+          - er_status
+          - her2_status
+          - pr_status
+          - inferred_menopausal_state
+          - primary_tumor_laterality
+          - pam50_+_claudin-low_subtype
+          - cohort
+          - her2_status_measured_by_snp6
+          - tumor_other_histologic_subtype
+          - integrative_cluster
+          - 3-gene_classifier_subtype
+          binary:
+          - chemotherapy
+          - hormone_therapy
+          - radio_therapy
+          - triple_negative
+        interpretation.centre_column: cohort
+        models:
+          logistic_regression:
+            class_weight: balanced
+            max_iter: 5000
+          knn:
+            n_neighbors: 5
+          svm:
+            kernel: rbf
+            class_weight: balanced
+          random_forest:
+            class_weight: balanced
+            n_jobs: -1
+          xgboost:
+            eval_metric: logloss
+            n_jobs: -1
+          lightgbm:
+            class_weight: balanced
+            n_jobs: -1
+            verbose: -1
+        project.seed: 42
+        selection:
+          choice_file: configs/final_model.yaml
+          model_file: final_model.joblib
+          registered_name: prognogen-final
+          n_bootstrap: 2000
+          complexity:
+            B-logistic_regression:
+              rank: 1
+              patient_data: clinical
+              interpretability: high
+            B-svm:
+              rank: 2
+              patient_data: clinical
+              interpretability: low
+            B-random_forest:
+              rank: 3
+              patient_data: clinical
+              interpretability: medium
+            C-logistic_regression:
+              rank: 4
+              patient_data: clinical + omics
+              interpretability: high
+            C-pca_logistic_regression:
+              rank: 5
+              patient_data: clinical + omics
+              interpretability: medium
+            C-lightgbm:
+              rank: 6
+              patient_data: clinical + omics
+              interpretability: low
+          comparisons:
+          - - C-pca_logistic_regression
+            - B-logistic_regression
+          - - C-pca_logistic_regression
+            - NPI alone
+        split:
+          test_size: 0.2
+          stratify: true
+        tuning.searches:
+          B-logistic_regression:
+            set: B
+            model: logistic_regression
+            fixed:
+              classifier__solver: liblinear
+            params:
+              classifier__C:
+                log:
+                - 0.001
+                - 10
+              classifier__l1_ratio:
+                choice:
+                - 0.0
+                - 1.0
+            refine:
+            - classifier__C
+          B-svm:
+            set: B
+            model: svm
+            params:
+              classifier__C:
+                log:
+                - 0.01
+                - 100
+              classifier__gamma:
+                log:
+                - 0.0001
+                - 0.1
+            refine:
+            - classifier__C
+            - classifier__gamma
+          B-random_forest:
+            set: B
+            model: random_forest
+            fixed:
+              classifier__n_estimators: 300
+              classifier__n_jobs: 1
+            params:
+              classifier__max_depth:
+                choice:
+                - 3
+                - 5
+                - 8
+                - 12
+                - 
+              classifier__min_samples_leaf:
+                int:
+                - 1
+                - 50
+              classifier__max_features:
+                choice:
+                - sqrt
+                - 0.2
+                - 0.4
+            refine:
+            - classifier__min_samples_leaf
+          C-lightgbm:
+            set: C
+            model: lightgbm
+            fixed:
+              classifier__n_jobs: 1
+            params:
+              classifier__n_estimators:
+                int:
+                - 50
+                - 400
+              classifier__learning_rate:
+                log:
+                - 0.01
+                - 0.2
+              classifier__num_leaves:
+                int:
+                - 3
+                - 31
+              classifier__min_child_samples:
+                int:
+                - 10
+                - 100
+              classifier__colsample_bytree:
+                uniform:
+                - 0.1
+                - 1.0
+              classifier__reg_lambda:
+                log:
+                - 0.1
+                - 100
+            refine:
+            - classifier__learning_rate
+          C-logistic_regression:
+            set: C
+            model: logistic_regression
+            fixed:
+              classifier__solver: liblinear
+            params:
+              classifier__C:
+                log:
+                - 0.0001
+                - 1
+              classifier__l1_ratio:
+                choice:
+                - 0.0
+                - 1.0
+            refine:
+            - classifier__C
+          C-pca_logistic_regression:
+            set: C
+            model: logistic_regression
+            gene_pca: true
+            fixed:
+              classifier__solver: liblinear
+            params:
+              pca__genes__n_components:
+                choice:
+                - 2
+                - 5
+                - 10
+                - 20
+                - 50
+                - 100
+              classifier__C:
+                log:
+                - 0.0001
+                - 1
+              classifier__l1_ratio:
+                choice:
+                - 0.0
+                - 1.0
+            refine:
+            - classifier__C
+    outs:
+    - path: configs/final_model.yaml
+      hash: md5
+      md5: 3de1119c845d10ab252982cc4c096714
+      size: 577
+    - path: models/final_model.joblib
+      hash: md5
+      md5: 8c23728aa07ab7bead44021d334beca4
+      size: 31174
+    - path: report/figures/8_1_test_auc.png
+      hash: md5
+      md5: b329838f1130304a0836baeacbd5c836
+      size: 60764
+    - path: report/figures/8_2_final_model.png
+      hash: md5
+      md5: ff1b3e9fb992bc762b42a68590dabfc8
+      size: 95011
+    - path: report/metrics/test.json
+      hash: md5
+      md5: 02a959658fa197301eb162f392212a35
+      size: 798
+  interpret:
+    cmd: python -m src.models.interpretation
+    deps:
+    - path: configs/best_params.yaml
+      hash: md5
+      md5: 1afae4bb41a9bca73d7bfb79d7ec1807
+      size: 2884
+    - path: configs/final_model.yaml
+      hash: md5
+      md5: 3de1119c845d10ab252982cc4c096714
+      size: 577
+    - path: data/processed/metabric_clean.csv
+      hash: md5
+      md5: 9be0767b99470159e89a91f5f8a10e09
+      size: 8184327
+    - path: src/config.py
+      hash: md5
+      md5: 8025625125aa209db98d6705816dd104
+      size: 2010
+    - path: src/data
+      hash: md5
+      md5: f2e7bab11dcba973b9524e3c61345b81.dir
+      size: 11552
+      nfiles: 3
+    - path: src/features
+      hash: md5
+      md5: cd040d582ee253fa80e9fc12f00e644a.dir
+      size: 13062
+      nfiles: 3
+    - path: src/models/evaluate.py
+      hash: md5
+      md5: 4c043d48cabab8601a50d235a013dc1a
+      size: 19149
+    - path: src/models/interpretation.py
+      hash: md5
+      md5: 1f6e75964cd772191eee73d1c2053ec8
+      size: 12595
+    - path: src/models/selection.py
+      hash: md5
+      md5: 13712e92de5c3708e7f49954c67a78ff
+      size: 16103
+    - path: src/models/tracking.py
+      hash: md5
+      md5: 22e8c61d5f7e35c37245ffe693e18c83
+      size: 4144
+    - path: src/models/train.py
+      hash: md5
+      md5: 5b6f393d9ee65f5a6002dda0c1492df5
+      size: 10015
+    - path: src/models/tune.py
+      hash: md5
+      md5: 5d4b1f2fdc63f2542a27b4ac26f45074
+      size: 16849
+    - path: src/models/unsupervised.py
+      hash: md5
+      md5: 5569d786fff31655012fa10d334e67df
+      size: 20538
+    params:
+      configs/config.yaml:
+        cv:
+          n_splits: 5
+          shuffle: true
+        data:
+          expected_shape:
+          - 1904
+          - 693
+          n_clinical_columns: 31
+          n_expression_columns: 489
+          n_mutation_columns: 173
+          mutation_suffix: _mut
+          target:
+            source_column: death_from_cancer
+            positive_value: Died of Disease
+            allowed_values:
+            - Living
+            - Died of Disease
+            - Died of Other Causes
+            name: target
+          drop_rows:
+            cancer_type:
+            - Breast Sarcoma
+          drop_columns:
+            leakage:
+            - patient_id
+            - overall_survival
+            - overall_survival_months
+            - death_from_cancer
+            redundant:
+            - cancer_type
+            - er_status_measured_by_ihc
+            - cancer_type_detailed
+            - oncotree_code
+        features:
+          proliferation_genes:
+          - aurka
+          - ccnb1
+          - cdk1
+          - ccne1
+          mutation_min_frequency: 0.05
+          proliferation_score_name: proliferation_score
+          triple_negative:
+            name: triple_negative
+            columns:
+            - er_status
+            - pr_status
+            - her2_status
+            negative_value: Negative
+          as_string:
+          - cohort
+          npi_only:
+          - nottingham_prognostic_index
+          numerical:
+          - age_at_diagnosis
+          - tumor_size
+          - lymph_nodes_examined_positive
+          - mutation_count
+          - nottingham_prognostic_index
+          - neoplasm_histologic_grade
+          - proliferation_score
+          stage:
+          - tumor_stage
+          ordinal:
+            cellularity:
+            - Low
+            - Moderate
+            - High
+          nominal:
+          - type_of_breast_surgery
+          - er_status
+          - her2_status
+          - pr_status
+          - inferred_menopausal_state
+          - primary_tumor_laterality
+          - pam50_+_claudin-low_subtype
+          - cohort
+          - her2_status_measured_by_snp6
+          - tumor_other_histologic_subtype
+          - integrative_cluster
+          - 3-gene_classifier_subtype
+          binary:
+          - chemotherapy
+          - hormone_therapy
+          - radio_therapy
+          - triple_negative
+        interpretation:
+          n_bootstrap: 100
+          n_repeats: 10
+          n_top: 10
+          n_coefficients: 15
+          gene_model: C-logistic_regression
+          pdp_features:
+          - nottingham_prognostic_index
+          - lymph_nodes_examined_positive
+          - pam50_+_claudin-low_subtype
+          centre_column: cohort
+        models.logistic_regression:
+          class_weight: balanced
+          max_iter: 5000
+        project.seed: 42
+        scoring:
+          primary: roc_auc
+          others:
+          - average_precision
+          - recall
+          - f1
+        split:
+          test_size: 0.2
+          stratify: true
+        tuning.searches:
+          B-logistic_regression:
+            set: B
+            model: logistic_regression
+            fixed:
+              classifier__solver: liblinear
+            params:
+              classifier__C:
+                log:
+                - 0.001
+                - 10
+              classifier__l1_ratio:
+                choice:
+                - 0.0
+                - 1.0
+            refine:
+            - classifier__C
+          B-svm:
+            set: B
+            model: svm
+            params:
+              classifier__C:
+                log:
+                - 0.01
+                - 100
+              classifier__gamma:
+                log:
+                - 0.0001
+                - 0.1
+            refine:
+            - classifier__C
+            - classifier__gamma
+          B-random_forest:
+            set: B
+            model: random_forest
+            fixed:
+              classifier__n_estimators: 300
+              classifier__n_jobs: 1
+            params:
+              classifier__max_depth:
+                choice:
+                - 3
+                - 5
+                - 8
+                - 12
+                - 
+              classifier__min_samples_leaf:
+                int:
+                - 1
+                - 50
+              classifier__max_features:
+                choice:
+                - sqrt
+                - 0.2
+                - 0.4
+            refine:
+            - classifier__min_samples_leaf
+          C-lightgbm:
+            set: C
+            model: lightgbm
+            fixed:
+              classifier__n_jobs: 1
+            params:
+              classifier__n_estimators:
+                int:
+                - 50
+                - 400
+              classifier__learning_rate:
+                log:
+                - 0.01
+                - 0.2
+              classifier__num_leaves:
+                int:
+                - 3
+                - 31
+              classifier__min_child_samples:
+                int:
+                - 10
+                - 100
+              classifier__colsample_bytree:
+                uniform:
+                - 0.1
+                - 1.0
+              classifier__reg_lambda:
+                log:
+                - 0.1
+                - 100
+            refine:
+            - classifier__learning_rate
+          C-logistic_regression:
+            set: C
+            model: logistic_regression
+            fixed:
+              classifier__solver: liblinear
+            params:
+              classifier__C:
+                log:
+                - 0.0001
+                - 1
+              classifier__l1_ratio:
+                choice:
+                - 0.0
+                - 1.0
+            refine:
+            - classifier__C
+          C-pca_logistic_regression:
+            set: C
+            model: logistic_regression
+            gene_pca: true
+            fixed:
+              classifier__solver: liblinear
+            params:
+              pca__genes__n_components:
+                choice:
+                - 2
+                - 5
+                - 10
+                - 20
+                - 50
+                - 100
+              classifier__C:
+                log:
+                - 0.0001
+                - 1
+              classifier__l1_ratio:
+                choice:
+                - 0.0
+                - 1.0
+            refine:
+            - classifier__C
+    outs:
+    - path: report/figures/9_1_coefficients.png
+      hash: md5
+      md5: 3c4245a98f20815fa3b2a8ec64399caa
+      size: 105382
+    - path: report/figures/9_2_permutation_importance.png
+      hash: md5
+      md5: 2c04d2175252192cf55d878274659a37
+      size: 58774
+    - path: report/figures/9_3_partial_dependence.png
+      hash: md5
+      md5: 5c8652d4ef334d216903d16969213f7e
+      size: 108410
+    - path: report/figures/9_4_genes.png
+      hash: md5
+      md5: 7144c88a3154f6016e34346a8dcb4980
+      size: 55796
+    - path: report/metrics/interpretation.json
+      hash: md5
+      md5: 982715a2bc5cc86a9e271dd7e3c22768
+      size: 894
+  unsupervised:
+    cmd: python -m src.models.unsupervised
+    deps:
+    - path: data/processed/metabric_clean.csv
+      hash: md5
+      md5: 9be0767b99470159e89a91f5f8a10e09
+      size: 8184327
+    - path: src/config.py
+      hash: md5
+      md5: 8025625125aa209db98d6705816dd104
+      size: 2010
+    - path: src/models/tracking.py
+      hash: md5
+      md5: 22e8c61d5f7e35c37245ffe693e18c83
+      size: 4144
+    - path: src/models/unsupervised.py
+      hash: md5
+      md5: 5569d786fff31655012fa10d334e67df
+      size: 20538
+    params:
+      configs/config.yaml:
+        data:
+          expected_shape:
+          - 1904
+          - 693
+          n_clinical_columns: 31
+          n_expression_columns: 489
+          n_mutation_columns: 173
+          mutation_suffix: _mut
+          target:
+            source_column: death_from_cancer
+            positive_value: Died of Disease
+            allowed_values:
+            - Living
+            - Died of Disease
+            - Died of Other Causes
+            name: target
+          drop_rows:
+            cancer_type:
+            - Breast Sarcoma
+          drop_columns:
+            leakage:
+            - patient_id
+            - overall_survival
+            - overall_survival_months
+            - death_from_cancer
+            redundant:
+            - cancer_type
+            - er_status_measured_by_ihc
+            - cancer_type_detailed
+            - oncotree_code
+        features:
+          proliferation_genes:
+          - aurka
+          - ccnb1
+          - cdk1
+          - ccne1
+          mutation_min_frequency: 0.05
+          proliferation_score_name: proliferation_score
+          triple_negative:
+            name: triple_negative
+            columns:
+            - er_status
+            - pr_status
+            - her2_status
+            negative_value: Negative
+          as_string:
+          - cohort
+          npi_only:
+          - nottingham_prognostic_index
+          numerical:
+          - age_at_diagnosis
+          - tumor_size
+          - lymph_nodes_examined_positive
+          - mutation_count
+          - nottingham_prognostic_index
+          - neoplasm_histologic_grade
+          - proliferation_score
+          stage:
+          - tumor_stage
+          ordinal:
+            cellularity:
+            - Low
+            - Moderate
+            - High
+          nominal:
+          - type_of_breast_surgery
+          - er_status
+          - her2_status
+          - pr_status
+          - inferred_menopausal_state
+          - primary_tumor_laterality
+          - pam50_+_claudin-low_subtype
+          - cohort
+          - her2_status_measured_by_snp6
+          - tumor_other_histologic_subtype
+          - integrative_cluster
+          - 3-gene_classifier_subtype
+          binary:
+          - chemotherapy
+          - hormone_therapy
+          - radio_therapy
+          - triple_negative
+        project.seed: 42
+        unsupervised:
+          reference_labels: pam50_+_claudin-low_subtype
+          unclassified_label: NC
+          variance_threshold: 0.8
+          cluster_components: 10
+          k_values:
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+          - 7
+          - 8
+          - 9
+          - 10
+          k_reference: 6
+          kmeans_n_init: 10
+          min_samples_per_dimension: 2
+          iqr_factor: 1.5
+          outlier_columns:
+          - tumor_size
+          - lymph_nodes_examined_positive
+          - mutation_count
+          profile_columns:
+          - age_at_diagnosis
+          - nottingham_prognostic_index
+          - neoplasm_histologic_grade
+          - proliferation_score
+          profile_rates:
+            er_status: Positive
+          n_top_genes: 8
+    outs:
+    - path: report/figures/10_1_pca_scree.png
+      hash: md5
+      md5: 1d4b4ae7accfaa336a31dcc9317ea83b
+      size: 71052
+    - path: report/figures/10_2_pca_by_outcome.png
+      hash: md5
+      md5: 8a3a8ef8fe655d870467be47cb0894d9
+      size: 184982
+    - path: report/figures/10_3_pca_by_pam50.png
+      hash: md5
+      md5: 16374be94081dfb376206842e0a3c485
+      size: 211501
+    - path: report/figures/10_4_kmeans_scan.png
+      hash: md5
+      md5: 6cb32a0d29c53197f08b603d424403bb
+      size: 84077
+    - path: report/figures/10_5_kmeans_clusters.png
+      hash: md5
+      md5: 4cac86e6216e00f0eaec96dc4f008efe
+      size: 157824
+    - path: report/figures/10_6_kmeans_vs_pam50.png
+      hash: md5
+      md5: c980bbc9c28a0ad65a9b768008e6b00a
+      size: 82652
+    - path: report/figures/10_7_k_distance.png
+      hash: md5
+      md5: 5c28afe8af171ff879ca40d306d1fc01
+      size: 48728
+    - path: report/figures/10_8_dbscan_noise.png
+      hash: md5
+      md5: f0f1b55c0f7c80ddcff604351bd2e6cf
+      size: 135520
+    - path: report/metrics/unsupervised.json
+      hash: md5
+      md5: fb5c7bd1ed76607baf9538463ee9a135
+      size: 550
+  interface:
+    cmd: python -m src.api.reference
+    deps:
+    - path: configs/best_params.yaml
+      hash: md5
+      md5: 1afae4bb41a9bca73d7bfb79d7ec1807
+      size: 2884
+    - path: configs/final_model.yaml
+      hash: md5
+      md5: 3de1119c845d10ab252982cc4c096714
+      size: 577
+    - path: data/processed/metabric_clean.csv
+      hash: md5
+      md5: 9be0767b99470159e89a91f5f8a10e09
+      size: 8184327
+    - path: src/api/reference.py
+      hash: md5
+      md5: 4b8449c068015621d79540afcae6e652
+      size: 4320
+    - path: src/config.py
+      hash: md5
+      md5: 8025625125aa209db98d6705816dd104
+      size: 2010
+    - path: src/data
+      hash: md5
+      md5: f2e7bab11dcba973b9524e3c61345b81.dir
+      size: 11552
+      nfiles: 3
+    - path: src/features
+      hash: md5
+      md5: cd040d582ee253fa80e9fc12f00e644a.dir
+      size: 13062
+      nfiles: 3
+    - path: src/models/evaluate.py
+      hash: md5
+      md5: 4c043d48cabab8601a50d235a013dc1a
+      size: 19149
+    - path: src/models/interpretation.py
+      hash: md5
+      md5: 1f6e75964cd772191eee73d1c2053ec8
+      size: 12595
+    - path: src/models/predict.py
+      hash: md5
+      md5: 080ce8b49401d30f06c8647fb67b38fd
+      size: 6534
+    - path: src/models/selection.py
+      hash: md5
+      md5: 13712e92de5c3708e7f49954c67a78ff
+      size: 16103
+    - path: src/models/tracking.py
+      hash: md5
+      md5: 22e8c61d5f7e35c37245ffe693e18c83
+      size: 4144
+    - path: src/models/train.py
+      hash: md5
+      md5: 5b6f393d9ee65f5a6002dda0c1492df5
+      size: 10015
+    - path: src/models/tune.py
+      hash: md5
+      md5: 5d4b1f2fdc63f2542a27b4ac26f45074
+      size: 16849
+    - path: src/models/unsupervised.py
+      hash: md5
+      md5: 5569d786fff31655012fa10d334e67df
+      size: 20538
+    params:
+      configs/config.yaml:
+        api.histogram_bins: 40
+        api.npi_size_factor_official: 0.02
+        cv:
+          n_splits: 5
+          shuffle: true
+        data:
+          expected_shape:
+          - 1904
+          - 693
+          n_clinical_columns: 31
+          n_expression_columns: 489
+          n_mutation_columns: 173
+          mutation_suffix: _mut
+          target:
+            source_column: death_from_cancer
+            positive_value: Died of Disease
+            allowed_values:
+            - Living
+            - Died of Disease
+            - Died of Other Causes
+            name: target
+          drop_rows:
+            cancer_type:
+            - Breast Sarcoma
+          drop_columns:
+            leakage:
+            - patient_id
+            - overall_survival
+            - overall_survival_months
+            - death_from_cancer
+            redundant:
+            - cancer_type
+            - er_status_measured_by_ihc
+            - cancer_type_detailed
+            - oncotree_code
+        features:
+          proliferation_genes:
+          - aurka
+          - ccnb1
+          - cdk1
+          - ccne1
+          mutation_min_frequency: 0.05
+          proliferation_score_name: proliferation_score
+          triple_negative:
+            name: triple_negative
+            columns:
+            - er_status
+            - pr_status
+            - her2_status
+            negative_value: Negative
+          as_string:
+          - cohort
+          npi_only:
+          - nottingham_prognostic_index
+          numerical:
+          - age_at_diagnosis
+          - tumor_size
+          - lymph_nodes_examined_positive
+          - mutation_count
+          - nottingham_prognostic_index
+          - neoplasm_histologic_grade
+          - proliferation_score
+          stage:
+          - tumor_stage
+          ordinal:
+            cellularity:
+            - Low
+            - Moderate
+            - High
+          nominal:
+          - type_of_breast_surgery
+          - er_status
+          - her2_status
+          - pr_status
+          - inferred_menopausal_state
+          - primary_tumor_laterality
+          - pam50_+_claudin-low_subtype
+          - cohort
+          - her2_status_measured_by_snp6
+          - tumor_other_histologic_subtype
+          - integrative_cluster
+          - 3-gene_classifier_subtype
+          binary:
+          - chemotherapy
+          - hormone_therapy
+          - radio_therapy
+          - triple_negative
+        interpretation.centre_column: cohort
+        models.logistic_regression:
+          class_weight: balanced
+          max_iter: 5000
+        project.seed: 42
+        selection.n_bootstrap: 2000
+        split:
+          test_size: 0.2
+          stratify: true
+        tuning.searches:
+          B-logistic_regression:
+            set: B
+            model: logistic_regression
+            fixed:
+              classifier__solver: liblinear
+            params:
+              classifier__C:
+                log:
+                - 0.001
+                - 10
+              classifier__l1_ratio:
+                choice:
+                - 0.0
+                - 1.0
+            refine:
+            - classifier__C
+          B-svm:
+            set: B
+            model: svm
+            params:
+              classifier__C:
+                log:
+                - 0.01
+                - 100
+              classifier__gamma:
+                log:
+                - 0.0001
+                - 0.1
+            refine:
+            - classifier__C
+            - classifier__gamma
+          B-random_forest:
+            set: B
+            model: random_forest
+            fixed:
+              classifier__n_estimators: 300
+              classifier__n_jobs: 1
+            params:
+              classifier__max_depth:
+                choice:
+                - 3
+                - 5
+                - 8
+                - 12
+                - 
+              classifier__min_samples_leaf:
+                int:
+                - 1
+                - 50
+              classifier__max_features:
+                choice:
+                - sqrt
+                - 0.2
+                - 0.4
+            refine:
+            - classifier__min_samples_leaf
+          C-lightgbm:
+            set: C
+            model: lightgbm
+            fixed:
+              classifier__n_jobs: 1
+            params:
+              classifier__n_estimators:
+                int:
+                - 50
+                - 400
+              classifier__learning_rate:
+                log:
+                - 0.01
+                - 0.2
+              classifier__num_leaves:
+                int:
+                - 3
+                - 31
+              classifier__min_child_samples:
+                int:
+                - 10
+                - 100
+              classifier__colsample_bytree:
+                uniform:
+                - 0.1
+                - 1.0
+              classifier__reg_lambda:
+                log:
+                - 0.1
+                - 100
+            refine:
+            - classifier__learning_rate
+          C-logistic_regression:
+            set: C
+            model: logistic_regression
+            fixed:
+              classifier__solver: liblinear
+            params:
+              classifier__C:
+                log:
+                - 0.0001
+                - 1
+              classifier__l1_ratio:
+                choice:
+                - 0.0
+                - 1.0
+            refine:
+            - classifier__C
+          C-pca_logistic_regression:
+            set: C
+            model: logistic_regression
+            gene_pca: true
+            fixed:
+              classifier__solver: liblinear
+            params:
+              pca__genes__n_components:
+                choice:
+                - 2
+                - 5
+                - 10
+                - 20
+                - 50
+                - 100
+              classifier__C:
+                log:
+                - 0.0001
+                - 1
+              classifier__l1_ratio:
+                choice:
+                - 0.0
+                - 1.0
+            refine:
+            - classifier__C
+    outs:
+    - path: frontend/src/data/reference.json
+      hash: md5
+      md5: 090129a564c027aaaaaaca41e316d480
+      size: 1481

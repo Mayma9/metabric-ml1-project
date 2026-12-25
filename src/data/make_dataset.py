@@ -115,7 +115,7 @@ def run(
     validate_processed(clean, cfg)
     out = Path(out_path) if out_path else get_path("processed_data", cfg)
     out.parent.mkdir(parents=True, exist_ok=True)
-    clean.to_csv(out, index=False)
+    clean.to_csv(out, index=False, lineterminator="\n")     # same DVC hash on Windows and Linux
     return out, clean
 
 

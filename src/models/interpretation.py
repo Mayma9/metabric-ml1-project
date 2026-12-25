@@ -31,7 +31,7 @@ from src.config import get_path, load_config
 from src.data.make_dataset import load_processed, split_data
 from src.models.evaluate import risk_scores
 from src.models.selection import final_model_path
-from src.models.tracking import init_mlflow, log_run
+from src.models.tracking import init_mlflow, log_run, save_metrics
 from src.models.train import make_cv
 from src.models.tune import best_params_path, load_results, tuned_pipeline
 from src.models.unsupervised import gene_columns
@@ -243,6 +243,8 @@ def main() -> None:
     figures_dir.mkdir(parents=True, exist_ok=True)
     for name, figure in figures.items():
         figure.savefig(figures_dir / f"{name}.png", dpi=150)
+    save_metrics("interpretation", {"cohort_auc": results["cohort"],
+                                    "auc_loss": results["importance"]["auc_loss"].to_dict()}, cfg)
     init_mlflow(cfg)
     run_id = log_run(
         run_name="phase9-interpretation",

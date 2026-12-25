@@ -1,0 +1,4 @@
+# Same line endings on every computer: DVC hashes the files byte by byte,
+# so a script saved with Windows line endings would look like a changed script.
+* text=auto eol=lf
+*.ps1 text eol=crlf

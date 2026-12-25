@@ -1,0 +1,21 @@
+{
+  "n_genes": 489,
+  "pc1_variance": 0.0799,
+  "pc2_variance": 0.0669,
+  "pc12_variance": 0.1468,
+  "components_for_threshold": 161,
+  "cluster_components_variance": 0.353,
+  "k_best": 2,
+  "silhouette_best": 0.1844,
+  "ari_reference_k_best": 0.195,
+  "ari_reference_k_reference": 0.2136,
+  "dbscan_min_samples": 20,
+  "dbscan_eps": 10.539,
+  "dbscan_clusters": 1,
+  "dbscan_noise": 56,
+  "noise_outlier_share": 0.1607,
+  "outlier_share_all": 0.1893,
+  "death_rate_noise": 0.375,
+  "death_rate_not_noise": 0.3256,
+  "ari_er_status_k_best": 0.4351
+}
