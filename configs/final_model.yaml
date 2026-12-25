@@ -1,0 +1,7 @@
+# Written by `python -m src.models.selection` (Phase 8). Do not edit by hand.
+model: B-logistic_regression
+cv_auc: 0.7191390983000738
+threshold: 0.40819284672812983
+risk_cutpoints:
+- 0.3792951054473142
+- 0.5382380888622785
