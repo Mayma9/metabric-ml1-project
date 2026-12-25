@@ -99,6 +99,71 @@ evaluation:                     # Phase 6, on out-of-fold predictions of the tra
   subgroup_column: pam50_+_claudin-low_subtype
   follow_up_column: overall_survival_months       # leakage column: only used to explain the errors
 
+tuning:                         # Phase 7
+  results_file: configs/best_params.yaml          # written by src/models/tune.py, read by the next phases
+  n_iter: 50                    # random combinations per search
+  refine_factors: [0.5, 0.7, 1.0, 1.4, 2.0]       # then a grid: best value x each factor
+  check_repeats: 3              # default against tuned on 5 folds x 3 repeats
+  searches:                     # log / uniform / int: [low, high]; choice: list of values
+    B-logistic_regression:
+      set: B
+      model: logistic_regression
+      fixed: {classifier__solver: liblinear}      # accepts both penalties
+      params:
+        classifier__C: {log: [0.001, 10]}         # small C = strong regularisation
+        classifier__l1_ratio: {choice: [0.0, 1.0]}   # 0 = L2 (shrinks), 1 = L1 (removes columns)
+      refine: [classifier__C]
+    B-svm:
+      set: B
+      model: svm
+      params:
+        classifier__C: {log: [0.01, 100]}
+        classifier__gamma: {log: [0.0001, 0.1]}
+      refine: [classifier__C, classifier__gamma]
+    B-random_forest:
+      set: B
+      model: random_forest
+      fixed: {classifier__n_estimators: 300, classifier__n_jobs: 1}   # the folds already run in parallel
+      params:
+        classifier__max_depth: {choice: [3, 5, 8, 12, null]}
+        classifier__min_samples_leaf: {int: [1, 50]}
+        classifier__max_features: {choice: [sqrt, 0.2, 0.4]}
+      refine: [classifier__min_samples_leaf]
+    C-lightgbm:
+      set: C
+      model: lightgbm
+      fixed: {classifier__n_jobs: 1}
+      params:
+        classifier__n_estimators: {int: [50, 400]}
+        classifier__learning_rate: {log: [0.01, 0.2]}
+        classifier__num_leaves: {int: [3, 31]}
+        classifier__min_child_samples: {int: [10, 100]}
+        classifier__colsample_bytree: {uniform: [0.1, 1.0]}
+        classifier__reg_lambda: {log: [0.1, 100]}
+      refine: [classifier__learning_rate]
+    C-logistic_regression:
+      set: C
+      model: logistic_regression
+      fixed: {classifier__solver: liblinear}
+      params:
+        classifier__C: {log: [0.0001, 1]}
+        classifier__l1_ratio: {choice: [0.0, 1.0]}
+      refine: [classifier__C]
+    C-pca_logistic_regression:  # the 489 genes replaced by their first principal components
+      set: C
+      model: logistic_regression
+      gene_pca: true
+      fixed: {classifier__solver: liblinear}
+      params:
+        pca__genes__n_components: {choice: [2, 5, 10, 20, 50, 100]}
+        classifier__C: {log: [0.0001, 1]}
+        classifier__l1_ratio: {choice: [0.0, 1.0]}
+      refine: [classifier__C]
+  validation_curves:
+    - {search: B-logistic_regression, param: classifier__C, values: [0.0003, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1, 3, 10]}
+    - {search: C-logistic_regression, param: classifier__C, values: [0.0003, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1]}
+    - {search: B-random_forest, param: classifier__min_samples_leaf, values: [1, 2, 5, 10, 20, 40, 80, 150]}
+
 mlflow:
   experiment_name: prognogen
   local_store: mlflow.db        # local SQLite tracking store (MLFLOW_TRACKING_URI overrides it)
